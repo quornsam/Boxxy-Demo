@@ -1,0 +1,394 @@
+<!--
+  BOXXY — Pushbox Puzzle
+  Copyright © 2026 Sam Cornwell. All rights reserved.
+  Personal non-commercial use only. See LICENSE.md.
+  Third-party material is identified in THIRD-PARTY-NOTICES.md.
+-->
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" name="viewport"/>
+<meta content="#efe5d4" name="theme-color"/>
+<meta content="Copyright © 2026 Sam Cornwell. All rights reserved." name="copyright"/>
+<title>BOXXY Demo — Pushbox Puzzle</title>
+<meta content="Play the BOXXY demo: the first 10 levels of BOXXY Originals. The full free game is at boxxy.io." name="description"/>
+<meta content="noindex,nofollow" name="robots"/>
+<link href="https://boxxy.io/" rel="canonical"/>
+<meta content="website" property="og:type"/>
+<meta content="BOXXY" property="og:site_name"/>
+<meta content="BOXXY Demo — Pushbox Puzzle" property="og:title"/>
+<meta content="Play the first 10 BOXXY Originals. Continue with the full free, ad-free game at boxxy.io." property="og:description"/>
+<meta content="https://boxxy.io/" property="og:url"/>
+<meta content="https://boxxy.io/assets/ui/boxxy-splash.png" property="og:image"/>
+<meta content="1672" property="og:image:width"/>
+<meta content="941" property="og:image:height"/>
+<meta content="BOXXY pushbox puzzle game" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="BOXXY Demo — Pushbox Puzzle" name="twitter:title"/>
+<meta content="Play the first 10 BOXXY Originals. Continue with the full free, ad-free game at boxxy.io." name="twitter:description"/>
+<meta content="https://boxxy.io/assets/ui/boxxy-splash.png" name="twitter:image"/>
+<meta content="BOXXY Demo" name="application-name"/>
+
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="yes" name="mobile-web-app-capable"/>
+<meta content="default" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="BOXXY Demo" name="apple-mobile-web-app-title"/>
+<link href="assets/ui/icons/boxxy-yellow-crate-v150.ico" rel="icon" sizes="any"/>
+<link as="image" fetchpriority="high" href="assets/ui/boxxy-splash.png" rel="preload"/>
+<script>
+  if ((navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window) {
+    document.documentElement.classList.add("touch-ui");
+  }
+  if (window.navigator.standalone === true) {
+    document.documentElement.classList.add("ios-standalone");
+  }
+</script>
+<link href="styles.css?demo=1" rel="stylesheet"/>
+<link href="how-to-play.css?v=225" rel="stylesheet"/>
+<link as="image" href="assets/board/boxes/box-default-yellow.png?v=226" rel="preload"/>
+<link as="image" href="assets/board/goals/goal-red.png?v=226" rel="preload"/>
+<link as="image" href="assets/board/boxes/box-red.png?v=226" rel="preload"/>
+</head>
+<body class="boxxy-demo">
+<div aria-hidden="false" class="splash-screen" id="splashScreen">
+<div class="splash-inner">
+<div class="splash-logo-wrap">
+<img alt="BOXXY splash screen logo" decoding="sync" fetchpriority="high" height="941" src="assets/ui/boxxy-splash.png" width="1672"/>
+<span aria-hidden="true" class="splash-sheen"></span>
+</div>
+<div aria-live="polite" class="splash-loading" role="status">
+<div aria-hidden="true" class="splash-progress-track">
+<span id="splashProgressBar"></span>
+</div>
+<span id="splashProgressText">LOADING BOXXY…</span>
+</div>
+</div>
+</div>
+<main class="app">
+<section class="play-area">
+<header class="masthead">
+<div class="title">
+<div class="title-word-row">
+<strong>BOXXY</strong>
+</div>
+<span>PUSHBOX PUZZLE</span>
+</div>
+<button aria-controls="packModal" aria-haspopup="dialog" class="collection" id="collectionBtn" title="Choose a puzzle pack" type="button"><b id="collectionName">BOXXY<br/>ORIGINALS</b><i></i><span id="levelCount">1 / 50</span></button>
+</header>
+<section class="board-wrap">
+<div aria-hidden="true" class="bg-decor" id="bgDecor"></div>
+<div aria-label="BOXXY Pushbox Puzzle game board" class="board" id="board" tabindex="0">
+<canvas aria-label="First-person view of the current BOXXY puzzle" class="first-person-canvas" hidden="" id="firstPersonCanvas"></canvas>
+<div aria-hidden="true" class="first-person-boom" hidden="" id="firstPersonBoom">BOOM</div>
+<div class="layer" id="floorLayer"></div>
+<div class="layer" id="voidLayer"></div>
+<div class="layer" id="wallLayer"></div>
+<div class="layer" id="goalLayer"></div>
+<div aria-hidden="true" class="layer mouse-support-layer" hidden="" id="mouseSupportLayer"></div>
+<div class="layer" id="pieceLayer"></div>
+<div aria-hidden="true" class="celebration" id="celebration"></div>
+</div>
+<button aria-label="Enter full screen" aria-pressed="false" class="mobile-fullscreen-btn" hidden="" id="mobileFullscreenBtn" title="Enter full screen" type="button">
+<svg aria-hidden="true" class="mobile-fullscreen-enter" focusable="false" viewbox="0 0 24 24">
+<path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"></path>
+</svg>
+<svg aria-hidden="true" class="mobile-fullscreen-exit" focusable="false" viewbox="0 0 24 24">
+<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"></path>
+</svg>
+</button>
+<button aria-label="Go to next level" class="zen-next-btn" hidden="" id="zenNextBtn" type="button">
+<span>NEXT LEVEL</span><b aria-hidden="true">→</b>
+</button>
+<button aria-label="Stop guided solve" class="cancel-guided-btn" hidden="" id="cancelGuidedBtn" type="button">
+<span aria-hidden="true">■</span><b>STOP GUIDED SOLVE</b><small>ESC</small>
+</button>
+</section>
+<footer class="instruction">
+<span aria-hidden="true" class="info">“</span>
+<span aria-live="polite" class="thought-text" id="thoughtText">Hmm. Which box first? Ice cream when this is done.</span>
+<button aria-controls="howToPlayModal" aria-haspopup="dialog" aria-label="How to play BOXXY" class="how-to-play-trigger" id="howToPlayBtn" title="How to play BOXXY" type="button">?</button>
+</footer>
+</section>
+<aside class="side-panel">
+<section class="credit"><strong id="creditTitle">MICROBAN COLLECTION</strong><span id="creditSub">DAVID W. SKINNER · 50 LEVELS</span></section>
+<section class="stats">
+<div><span>MOVES</span><strong id="moves">0</strong></div>
+<div><span>PUSHES</span><strong id="pushes">0</strong></div>
+<div><span>BEST</span><strong id="best">—</strong></div>
+<div class="time"><span>TIME</span><strong id="time">00:00</strong></div>
+</section>
+<section class="top-actions">
+<button class="action undo" id="undoBtn"><span>↶</span><b>UNDO</b></button>
+<button class="action save-position" id="savePositionBtn" title="Save the current position" type="button"><span>▣</span><b>SAVE</b></button>
+<button class="action" id="restartBtn"><span>↻</span><b>RESTART</b></button>
+</section>
+<section aria-label="Movement and attire controls" class="move-zone">
+<section aria-label="Move controls" class="dpad">
+<button aria-label="Move up" data-dir="up"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M12 3 22 17H2Z"></path></svg></button>
+<button aria-label="Move left" data-dir="left"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M3 12 17 2v20Z"></path></svg></button>
+<button aria-label="Move down" data-dir="down"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M2 7h20L12 21Z"></path></svg></button>
+<button aria-label="Move right" data-dir="right"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="m21 12-14 10V2Z"></path></svg></button>
+</section>
+<button aria-label="Change character attire" class="attire-action" data-style-trigger="" id="styleBtn" title="Change character attire" type="button">
+<svg aria-hidden="true" class="style-outfit-icon" focusable="false" shape-rendering="geometricPrecision" viewbox="0 0 100 100">
+<path class="style-hanger-hook" d="M50 27c0-7 10-8 12-2 2 5-3 8-7 10"></path>
+<path class="style-hanger-bar" d="M50 35 19 58h62L50 35Z"></path>
+<path class="style-shirt-body" d="M31 48 42 43c2 5 5 7 8 7s6-2 8-7l11 5 9 11-9 8-6-5v21H37V62l-6 5-9-8 9-11Z"></path>
+<path class="style-shirt-seam" d="M37 62h26M50 50v33"></path>
+</svg>
+<b>ATTIRE</b>
+</button>
+</section>
+<section class="bottom-actions">
+<button aria-controls="settingsModal" aria-expanded="false" aria-haspopup="dialog" class="action small settings-action" id="settingsBtn" type="button"><span aria-hidden="true" class="menu-lines"><i></i><i></i><i></i></span><b>MENU</b></button>
+<button class="action small level-action" id="levelBtn"><span aria-hidden="true">☆</span><b>LEVEL</b></button>
+<button class="action small fullscreen-action" id="fullscreenBtn"><span>⛶</span><b>FULL SCREEN</b></button>
+</section>
+<section aria-labelledby="levelPickerTitle" aria-modal="true" class="level-picker" hidden="" id="levelPicker" role="dialog">
+<div class="level-picker-head">
+<strong id="levelPickerTitle">CHOOSE LEVEL</strong>
+<button aria-label="View collection congratulations" class="collection-complete-star" hidden="" id="collectionCompleteStar" title="View collection congratulations" type="button">
+<svg aria-hidden="true" focusable="false" viewbox="0 0 100 100">
+<path d="M50 6 62.7 34.2 93.5 37.5 70.5 58.3 77 88.5 50 73 23 88.5 29.5 58.3 6.5 37.5 37.3 34.2Z"></path>
+</svg>
+</button>
+<div class="level-picker-tools">
+<button aria-label="Change character attire" class="level-attire" data-style-trigger="" id="styleBtnMobile" type="button">
+<svg aria-hidden="true" class="style-outfit-icon" focusable="false" shape-rendering="geometricPrecision" viewbox="0 0 100 100">
+<path class="style-hanger-hook" d="M50 27c0-7 10-8 12-2 2 5-3 8-7 10"></path>
+<path class="style-hanger-bar" d="M50 35 19 58h62L50 35Z"></path>
+<path class="style-shirt-body" d="M31 48 42 43c2 5 5 7 8 7s6-2 8-7l11 5 9 11-9 8-6-5v21H37V62l-6 5-9-8 9-11Z"></path>
+<path class="style-shirt-seam" d="M37 62h26M50 50v33"></path>
+</svg>
+<span>ATTIRE</span>
+</button>
+<button aria-label="Close level chooser" class="level-close" id="levelCloseBtn" type="button"><span aria-hidden="true">×</span></button>
+</div>
+</div>
+<div id="levelButtons"></div>
+<div class="level-picker-footer">
+<button class="level-reset" id="levelResetBtn" type="button">RESET</button>
+</div>
+</section>
+<div aria-hidden="true" class="palette"><i></i><i></i><i></i><i></i><i></i></div>
+</aside>
+</main>
+<div class="modal style-modal" hidden="" id="styleModal">
+<section aria-labelledby="styleTitle" aria-modal="true" class="style-card" role="dialog">
+<button aria-label="Close character style" class="style-close" id="styleCloseBtn" type="button">×</button>
+<div class="style-preview">
+<div class="style-preview-disc">
+<canvas aria-hidden="true" data-character-preview="player-front" height="520" width="600"></canvas>
+</div>
+<div>
+<span class="style-kicker">BOXXY DEMO</span>
+<h2 id="styleTitle">ATTIRE LOCKED</h2>
+<p>This demo uses a fixed outfit. Unlock the full wardrobe at boxxy.io.</p>
+</div>
+</div>
+<div class="style-controls" id="styleControls"></div>
+<footer class="style-footer"><a class="style-unlock-link" href="https://boxxy.io/" rel="noopener" target="_blank">VISIT BOXXY.IO TO UNLOCK</a>
+<button class="style-done" id="styleDoneBtn" type="button">DONE</button>
+</footer>
+</section>
+</div>
+<div class="modal reset-confirm-modal" hidden="" id="resetConfirmModal">
+<div aria-labelledby="resetConfirmTitle" aria-modal="true" class="modal-card reset-confirm-card" role="dialog">
+<span class="complete-kicker" data-pack-context-label="">BOXXY ORIGINALS</span>
+<h2 id="resetConfirmTitle">RESET<br/>PROGRESS?</h2>
+<p>This will clear completed levels and send you back to level 1.</p>
+<div class="reset-confirm-actions">
+<button class="reset-cancel" id="resetCancelBtn" type="button">CANCEL</button>
+<button class="reset-confirm" id="resetConfirmBtn" type="button">RESET</button>
+</div>
+</div>
+</div>
+<div class="modal settings-modal" hidden="" id="settingsModal">
+<section aria-labelledby="settingsTitle" aria-modal="true" class="settings-card" role="dialog">
+<header class="settings-head">
+<div>
+<span class="complete-kicker">BOXXY</span>
+<h2 id="settingsTitle">MENU</h2>
+</div>
+<button aria-label="Close settings" class="settings-close" id="settingsCloseBtn" type="button">×</button>
+</header>
+<div class="settings-main-view" id="settingsMainView">
+<a class="account-entry demo-full-game-entry" href="https://boxxy.io/" rel="noopener" target="_blank"><b>PLAY THE FULL BOXXY AT BOXXY.IO</b><i aria-hidden="true">→</i></a>
+<div class="settings-grid">
+<section class="settings-panel settings-audio-panel">
+<h3>AUDIO</h3>
+<div class="settings-toggle-pair">
+<button aria-pressed="true" class="settings-toggle" id="soundBtn" type="button"><span>◖))</span><b>SOUND ON</b></button>
+<button aria-pressed="true" class="settings-toggle" id="musicBtn" type="button"><span>♫</span><b>MUSIC ON</b></button>
+</div>
+<label class="settings-field" for="settingsMusicTrack">
+<span>MUSIC</span>
+<select id="settingsMusicTrack">
+<option value="ivory">CRACKED IVORY DRIFT</option>
+</select>
+</label>
+</section>
+<section class="settings-panel settings-play-panel">
+<h3>PLAY</h3>
+<label class="settings-field" for="settingsSpeedSelect">
+<span>BOXXY SPEED</span>
+<select id="settingsSpeedSelect">
+<option value="slow">RELAXED</option>
+<option value="normal">NORMAL</option>
+<option value="fast">QUICK</option>
+</select>
+</label>
+</section>
+<section class="settings-panel desktop-settings-only" id="settingsControlsPanel">
+<h3>CONTROLS</h3>
+<p>View the keyboard shortcuts available while playing on a computer.</p>
+<button class="settings-link-button" id="settingsKeyboardBtn" type="button"><span>⌨</span><b>KEYBOARD CONTROLS</b><i>→</i></button>
+</section>
+<section class="settings-panel settings-help-panel"><h3>FULL BOXXY</h3><p>Unlock every level pack, character attire and the full BOXXY experience.</p><a class="settings-link-button demo-boxxy-link" href="https://boxxy.io/" rel="noopener" target="_blank"><b>VISIT BOXXY.IO</b><i>→</i></a></section>
+</div>
+</div>
+<div class="settings-keyboard-view" hidden="" id="settingsKeyboardView">
+<button class="settings-back" id="settingsKeyboardBackBtn" type="button">← MENU</button>
+<h3>KEYBOARD CONTROLS</h3>
+<div class="settings-key-list">
+<div><span>MOVE</span><strong>ARROW KEYS / WASD</strong></div>
+<div><span>UNDO</span><strong>U / Z</strong></div>
+<div><span>REDO</span><strong>SHIFT</strong></div>
+<div><span>RESTART</span><strong>R</strong></div>
+<div><span>NEXT LEVEL</span><strong>ENTER / SPACE</strong></div>
+<div><span>CLOSE FINISH SCREEN</span><strong>X</strong></div>
+</div>
+</div>
+<footer class="settings-footer"><span>Demo progress is saved on this device. Play every level free at boxxy.io.</span></footer>
+</section>
+</div>
+<div class="modal pack-modal" hidden="" id="packModal">
+<section aria-labelledby="packModalTitle" aria-modal="true" class="pack-card" role="dialog">
+<header class="pack-head">
+<div>
+<h2 id="packModalTitle">PUZZLE PACKS</h2>
+<p>This demo includes the first 10 BOXXY Originals. Every other level and puzzle pack is available free at boxxy.io.</p>
+</div>
+<button aria-label="Close puzzle packs" class="pack-close" id="packCloseBtn" type="button">×</button>
+</header>
+<div aria-label="Available puzzle packs" class="pack-grid" id="packGrid"></div>
+<p class="pack-license-note">FULL GAME: BOXXY.IO · FREE · NO ADS</p>
+</section>
+</div>
+<div aria-hidden="true" class="grand-celebration" hidden="" id="grandCelebration"></div>
+<div class="modal complete-modal" hidden="" id="completeModal">
+<div aria-labelledby="completeTitle" aria-modal="true" class="modal-card complete-card" role="dialog">
+<button aria-label="Close congratulations" class="complete-close" id="completeCloseBtn" type="button">×</button>
+<div class="complete-copy">
+<span class="complete-kicker" data-pack-context-label="">BOXXY ORIGINALS</span>
+<h2 id="completeTitle">PUZZLE<br/>CLEARED</h2>
+<p class="completed-pack-heading" id="completedPackHeading"></p>
+<p id="completeText"></p>
+<section aria-labelledby="dailyShareTitle" class="daily-share-panel" hidden="" id="dailySharePanel">
+<div class="daily-share-heading">
+<strong id="dailyShareTitle">SHARE YOUR RESULT</strong>
+<span>STARTING POSITION · NO SOLUTION SPOILER</span>
+</div>
+<textarea aria-label="Daily Boxxy result text" id="dailyShareText" readonly="" spellcheck="false"></textarea>
+<div class="daily-share-actions">
+<div class="daily-share-buttons">
+<button class="daily-share-button" id="dailyShareButton" type="button"><span>SHARE RESULT</span><b aria-hidden="true">↗</b></button>
+<button class="daily-copy-button" id="dailyCopyButton" type="button">COPY TEXT</button>
+</div>
+<span aria-live="polite" class="daily-share-status" id="dailyShareStatus" role="status"></span>
+</div>
+</section>
+<section aria-label="Pack completion reward awarded" class="pack-star-award" hidden="" id="packStarAward">
+<span aria-hidden="true" class="pack-star-award-icon" id="packStarAwardIcon">
+<svg focusable="false" viewbox="0 0 100 100"><path d="M50 6 62.7 34.2 93.5 37.5 70.5 58.3 77 88.5 50 73 23 88.5 29.5 58.3 6.5 37.5 37.3 34.2Z"></path></svg>
+</span>
+<p id="packStarAwardText">A completion reward has been added to your badge collection. Find it beside BOXXY at the top of your screen.</p>
+</section>
+<section aria-label="Puzzle pack totals" class="pack-completion-stats" hidden="" id="packCompletionStats">
+<div><span>TOTAL MOVES</span><strong id="packTotalMoves">—</strong></div>
+<div><span>TOTAL PUSHES</span><strong id="packTotalPushes">—</strong></div>
+<div><span>TOTAL TIME</span><strong id="packTotalTime">—</strong></div>
+</section>
+<section aria-labelledby="finalPackTitle" class="final-pack-picker" hidden="" id="finalPackPicker">
+<div class="final-pack-heading">
+<strong id="finalPackTitle">CHOOSE YOUR NEXT PACK</strong>
+</div>
+<div aria-label="Other puzzle packs" class="final-pack-grid" id="finalPackGrid"></div>
+<div class="final-pack-more-row"><button class="final-pack-more-btn" hidden="" id="finalPackMoreBtn" type="button">MORE</button></div>
+<p aria-live="polite" class="final-pack-status" id="finalPackStatus"></p>
+</section>
+<div class="complete-actions">
+<div class="completion-action-set daily-completion-actions" hidden="" id="dailyCompletionActions">
+<button class="complete-primary daily-complete-choice daily-complete-pack-choice" id="dailyCompletePackBtn" type="button"><span>LEVEL PACK SELECTOR</span><b aria-hidden="true">→</b></button>
+<button class="complete-primary daily-complete-choice daily-complete-archive-choice" id="dailyCompleteArchiveBtn" type="button"><span>DAILY BOXXYS</span><b aria-hidden="true">→</b></button>
+</div>
+<div class="completion-action-set standard-completion-actions" id="standardCompletionActions">
+<button class="complete-primary" id="nextBtn"><span>NEXT LEVEL</span><b aria-hidden="true">→</b></button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<button aria-hidden="true" hidden="" id="autoSolveBtn" tabindex="-1" type="button">PLAY SOLUTION</button>
+<div class="modal legal-modal" hidden="" id="legalModal">
+<section aria-labelledby="legalTitle" aria-modal="true" class="legal-card" role="dialog">
+<header class="legal-modal-head">
+<div>
+<span>BOXXY · PUSHBOX PUZZLE</span>
+<h2 id="legalTitle">LEGAL</h2>
+</div>
+<button aria-label="Close legal information" class="legal-close" id="legalCloseBtn" type="button">×</button>
+</header>
+<div class="legal-modal-scroll">
+<p class="legal-intro">Plain-English information about ownership, permitted use, privacy and playing BOXXY.</p>
+<section class="legal-section legal-notice">
+<h3>Ownership and copyright</h3>
+<p><strong>BOXXY © 2026 Sam Cornwell. All rights reserved.</strong></p>
+<p>BOXXY, its original artwork, characters, presentation and original collection of 50 puzzles belong to Sam Cornwell. BOXXY is not released as an open-source project, and its source code is not offered for public use.</p>
+</section>
+<div class="legal-grid">
+<section class="legal-section">
+<h3>Permitted use</h3>
+<p>You may play and share BOXXY for personal and other non-commercial use. You may not sell, commercially exploit, republish, redistribute or reuse BOXXY, its code or its original assets without written permission from Sam Cornwell.</p>
+</section>
+<section class="legal-section">
+<h3>Free to play</h3>
+<p>BOXXY is currently free to play, with no advertising and no charge to the player. Features, availability and these arrangements may change, or BOXXY may be withdrawn, without notice.</p>
+</section>
+<section class="legal-section">
+<h3>Puzzle collections</h3>
+<p>The original 50 BOXXY levels are exclusive to BOXXY. Additional puzzle packs may include work by other puzzle authors. BOXXY respects those authors and credits their names on the relevant puzzle pack where applicable.</p>
+<p><strong>More puzzles are coming soon.</strong></p>
+</section>
+<section class="legal-section">
+<h3>For players of all ages</h3>
+<p>BOXXY is a puzzle game for anyone who enjoys Sokoban, brain teasers, memory practice and problem-solving.</p>
+<p class="legal-small">BOXXY is not a medical product or treatment and makes no claim to prevent, diagnose, treat or improve dementia or any other medical condition.</p>
+</section>
+</div>
+<section class="legal-section"><h3>Privacy and progress</h3><p>This demo stores game progress and preferences locally in your browser. The demo does not include BOXXY accounts or cloud saving.</p></section>
+<section class="legal-section">
+<h3>No guarantee</h3>
+<p>BOXXY is provided “as is”. Although care is taken over the game, no promise is made that it will always be error-free, uninterrupted, compatible with every device or permanently available.</p>
+</section>
+<section class="legal-section">
+<h3>Thanks</h3>
+<p>Special thanks to Alan Bacon, Angela May, Harry Cornwell, Stuart Weston, Ryan McKenzie and Beverley for their contributions to testing, gameplay feedback and bug fixes.</p>
+</section>
+<section class="legal-section legal-contact">
+<h3>Contact</h3>
+<p>For legal, privacy, copyright or permission enquiries, email <a href="mailto:archedroof+boxxy@gmail.com">archedroof+boxxy@gmail.com</a>.</p>
+<p class="legal-version">BOXXY VERSION <span id="legalVersion">—</span> · LAST UPDATED <time id="legalLastUpdated">—</time></p>
+</section>
+</div>
+</section>
+</div>
+<button aria-controls="legalModal" aria-haspopup="dialog" class="legal-link" id="legalBtn" type="button">© 2026 SAM CORNWELL · LEGAL</button>
+<audio id="bgMusic" loop="" playsinline="" preload="auto" src="assets/audio/cracked-ivory-drift.mp3"></audio>
+<script src="levels.js?demo=1"></script>
+<script src="boxxy.js?demo=1"></script>
+<script src="how-to-play.js?v=153"></script>
+</body>
+</html>

@@ -1,0 +1,7208 @@
+/*
+ * BOXXY — Pushbox Puzzle
+ * Copyright © 2026 Sam Cornwell. All rights reserved.
+ * Personal non-commercial use only. See LICENSE.md.
+ */
+/* Single source of truth for the public release information.
+   Update only this object when a new BOXXY version is published. */
+window.BOXXY_RELEASE = Object.freeze({ version: "1", lastUpdated: "2026-08-24", demo: true });
+window.BOXXY_DEMO = Object.freeze({ enabled: true, playableLevels: 10, fullUrl: "https://boxxy.io/" });
+/* BOXXY v297 — image importer reorganised around a large fit-to-workspace preview with optional full-screen workspace. */
+/* BOXXY v296 — image-import controls remain visible below an independently scrolling zoom viewport. */
+/* BOXXY v295 — image-import modal layout repaired so controls never disappear at larger zoom/workspace sizes. */
+/* BOXXY v294 — image tracing zoom, sampled Rainbow colours, and coloured-box painting. */
+/* BOXXY v293 — Rainbow Mode painting added to Secret Workshop image tracing. */
+/* BOXXY v291 — redirect-safe offline PWA relaunch fix for iPhone/iPad. */
+/* BOXXY v290 — Android native install handoff added after opting into offline play. */
+/* BOXXY v289 — signed-in offline download and Home Screen handoff. */
+/* BOXXY v288 — smooth tile travel retained without pose blending; blocked pushes now hold the push pose correctly. */
+/* BOXXY v287 — smoother tile movement with interpolated travel and blended in-between character poses. */
+/* BOXXY v286 — level-cleared account shortcut styling refined. */
+/* BOXXY v285 — account shortcut added to level-cleared modal for unsigned players. */
+/* BOXXY v284 — account avatar layout, attire modal stacking, and Basement recent-activity history. */
+/* BOXXY v283 — account avatar card alignment, attire shortcut, and contact-based password recovery. */
+/* BOXXY v282 — Zen Mode Undo now repeats while held without sacrificing swipe-anywhere movement. */
+/* BOXXY v280 — account avatar vertical position corrected between v278 and v279; release number updated for Legal. */
+/* BOXXY v279 — account avatar centred on its visible artwork; release number updated for Legal. */
+/* BOXXY v277 — larger account avatar, clearer Basement device/stat display, and per-level attempt tracking. */
+/* BOXXY v276 — clearer total-step labels and reliable Enter/Space next-level handling after completion. */
+/* BOXXY v275 — tidier MENU controls plus richer account avatar and lifetime gameplay statistics. */
+/* BOXXY v241 — Daily archive cards show map thumbnails for every available current/past puzzle. */
+/* BOXXY v237 — Alphabet Soup adds 27 authored levels with supplied walkthrough solutions and dedicated pack artwork. */
+/* BOXXY v236 — Level Maker imports hyphens as explicit floor tiles and private puzzle URLs support grids up to 64×64. */
+/* BOXXY v235 — Level Maker supports grids up to 100×100; large grids fit the workshop and unsupported solver sizes are blocked cleanly. */
+/* BOXXY v234 — saved positions rebuild their full Undo history when resumed. */
+/* BOXXY v233 — secret click-to-move mouse support with reachable box destinations. */
+/* BOXXY v232 — level thumbnails prioritise moves, use the progression-current level and keep time tied to the best move score. */
+/* BOXXY v231 — level thumbnails show pushes and completion time. */
+/* BOXXY v230 — compact generated level thumbnails and denser Daily archive. */
+/* BOXXY v229 — holding Undo now repeats, matching held direction controls. */
+/* BOXXY v228 — Google Search discovery and presentation metadata added in index.html. */
+/* BOXXY v227 — touch interfaces no longer select game text, icons or artwork. */
+/* BOXXY v226 — reliable board artwork loading and tap-away level chooser dismissal. */
+/* BOXXY v225 — final tutorial crate preserves its square proportions. */
+/* BOXXY v224 — tutorial crate and target use individual board assets. */
+/* BOXXY v223 — Daily share floor uses the white large square emoji. */
+/* BOXXY v222 — legal release information now comes from BOXXY_RELEASE. */
+/* BOXXY v221 — Daily streaks are awarded only by the current Daily puzzle. */
+/* BOXXY v217 — Daily archive, past-date replay, saved scores and next-puzzle countdown. */
+/* BOXXY v213 — opaque 3D floor, slower turns and a continuous pull-back camera. */
+/* BOXXY v205 — shorter mobile Daily Complete modal and single-line heading. */
+/* BOXXY v203 — corrected Daily share emoji, copy-text control and coming-soon wording. */
+/* BOXXY v201 — supplied streak-flame artwork with coded day count inside the flame. */
+/* BOXXY v200 — Daily Boxxy schedule, sharing, local-midnight rollover and streak flame. */
+/* BOXXY v196 — reliable first-load splash and startup loading gate. */
+/* BOXXY v195 — legal modal, Zen next-level control, lower landscape arrows and mobile music pause. */
+/* BOXXY v180 — responsive pack-completion layout, varied star messages and unclipped pack cards. */
+/* BOXXY v175 — reliable queued cookieless PostHog analytics; no autocapture or session recording. */
+/* BOXXY v168 — Rainbow Mode with pack-preview and walkthrough colour preservation. */
+(() => {
+  "use strict";
+  const DEFAULT = "red";
+  const BOARD_ASSET_REVISION = "226";
+  const PALETTE = Object.freeze({
+    red: Object.freeze({ label: "Red", hex: "#ec2826" }),
+    yellow: Object.freeze({ label: "Yellow", hex: "#f2c121" })
+  });
+  function normalise(value) { return String(value || "").toLowerCase() === "yellow" ? "yellow" : DEFAULT; }
+  function normaliseMap() { return {}; }
+  function versionedBoardAssetPath(path) {
+    const separator = String(path).includes("?") ? "&" : "?";
+    return `${path}${separator}v=${encodeURIComponent(BOARD_ASSET_REVISION)}`;
+  }
+  function spritePath(type, colour) {
+    const clean = normalise(colour);
+    const file = type === "goal" ? "goals/goal-red.png" : `boxes/box-${clean === "yellow" ? "default-yellow" : "red"}.png`;
+    return versionedBoardAssetPath(`assets/board/${file}`);
+  }
+  function style(element) {
+    if (!element) return DEFAULT;
+    element.dataset.goalColour = DEFAULT;
+    element.style.setProperty("--goal-colour", PALETTE.red.hex);
+    element.style.setProperty("--goal-sprite", `url("${spritePath("goal", DEFAULT)}")`);
+    element.style.setProperty("--box-sprite", `url("${spritePath("box", DEFAULT)}")`);
+    return DEFAULT;
+  }
+  window.BoxxyColourSpritesReady = Promise.resolve([]);
+  window.BoxxyGoalColours = Object.freeze({
+    DEFAULT, BOARD_ASSET_REVISION, ORDER: Object.freeze(["red"]), PALETTE,
+    normalise, normaliseMap, style, spritePath, versionedBoardAssetPath,
+    decodeTextChar() { return null; }, isTextCode() { return false; }, encodeTextCell(cell) { return cell; }
+  });
+})();
+
+/* BOXXY v166 — character renderer, game engine, optional Rainbow Mode, Level Maker and Rust/WASM solver adapter. */
+(() => {
+  "use strict";
+
+  const GOAL_COLOURS = window.BoxxyGoalColours;
+  const FRAMES = [
+    "player-front", "player-back", "player-left", "player-right",
+    "walk-front", "walk-back", "walk-left", "walk-right",
+    "push-front", "push-back", "push-left", "push-right"
+  ];
+  const CATEGORIES = ["tshirt", "trousers", "hair", "skin", "shoes"];
+  const BODY_TYPES = ["boy", "girl"];
+  const THEMES = ["bauhaus"];
+  const SHEET_COLS = 4;
+  // One efficient 300 × 260 frame set is used everywhere. It remains larger than
+  // the maximum on-screen character while avoiding the old 600 × 520 duplicate
+  // wardrobe set and the memory pressure that exposed AngeM's older-iPad bug.
+  const FRAME_WIDTH = 300;
+  const FRAME_HEIGHT = 260;
+  const CHARACTER_ASSET_ROOT = "assets/characters";
+  const LABELS = {
+    bodyType: "CHARACTER",
+    tshirt: "T-SHIRT",
+    trousers: "TROUSERS / SKIRT",
+    hair: "HAIR COLOUR",
+    skin: "SKIN COLOUR",
+    shoes: "SHOES"
+  };
+  const OPTIONS = {
+    tshirt: [
+      ["Bauhaus red", "#df3526"], ["Coral", "#ef6a55"], ["Burnt orange", "#b9562d"],
+      ["Tangerine", "#f28b35"], ["Sun yellow", "#e5b32a"], ["Lemon", "#f3d85a"],
+      ["Mustard", "#b88b25"], ["Cobalt blue", "#285aa5"], ["Sky blue", "#5b91c9"],
+      ["Turquoise", "#36a7a2"], ["Forest green", "#397457"], ["Mint", "#65a887"],
+      ["Warm white", "#eee5d7"], ["Stone", "#b7aa95"], ["Black", "#242326"],
+      ["Violet", "#704f86"], ["Lavender", "#a38bc2"], ["Rose pink", "#c65f83"]
+    ],
+    trousers: [
+      ["Black", "#161619"], ["Charcoal", "#292829"], ["Navy", "#22345f"],
+      ["Denim", "#4b6684"], ["Bauhaus blue", "#20539a"], ["Electric blue", "#2478d4"],
+      ["Sky blue", "#55b9ee"], ["Turquoise", "#18b8b2"], ["Emerald", "#21a366"],
+      ["Bright green", "#4fbd4a"], ["Lime", "#9dcc33"], ["Sun yellow", "#f0c928"],
+      ["Tangerine", "#f28b35"], ["Bauhaus red", "#db3b27"], ["Coral", "#ef6a55"],
+      ["Hot pink", "#ef4f9a"], ["Magenta", "#ca3eb6"], ["Violet", "#7a4fc6"],
+      ["Bright purple", "#9a5de8"], ["Burgundy", "#68383b"], ["Chocolate", "#624431"],
+      ["Cream", "#e7d8b8"], ["Silver", "#c8c5c0"], ["Warm white", "#ece5da"]
+    ],
+    hair: [
+      ["Black", "#292727"], ["Blue black", "#293d54"], ["Dark brown", "#543627"],
+      ["Chestnut", "#7b472d"], ["Auburn", "#8b4330"], ["Copper", "#ad6036"],
+      ["Ginger", "#c87439"], ["Dark blonde", "#a47d45"], ["Blonde", "#c99d4b"],
+      ["Honey blonde", "#d4b56d"], ["Platinum", "#ddd0ac"], ["Silver", "#aaa7a2"],
+      ["White", "#e8e2d8"], ["Bauhaus blue", "#315785"], ["Green", "#44745b"],
+      ["Violet", "#664d75"], ["Pink", "#b75b7c"], ["Red", "#9f3b32"]
+    ],
+    skin: [
+      ["Porcelain", "#f3cfb2"], ["Fair", "#f0b88f"], ["Peach", "#ee9a60"],
+      ["Light olive", "#d89b69"], ["Golden", "#cf7d45"], ["Warm tan", "#bb7045"],
+      ["Warm brown", "#a65f37"], ["Chestnut brown", "#8e5033"], ["Deep brown", "#76422b"],
+      ["Rich brown", "#633827"], ["Dark", "#4c2e24"], ["Deep dark", "#39231f"],
+      ["Bauhaus yellow", "#e1b735"], ["Lemon yellow", "#e9d45a"], ["Bauhaus blue", "#4277ad"],
+      ["Sky blue", "#6ca5cb"], ["Bauhaus green", "#4c8a61"], ["Mint green", "#79ad83"]
+    ],
+    shoes: [
+      ["Black", "#292829"], ["Charcoal", "#444246"], ["White", "#eee8df"],
+      ["Stone", "#aaa08f"], ["Red", "#c8382d"], ["Coral", "#d96855"],
+      ["Orange", "#c86a2d"], ["Yellow", "#d6a126"], ["Blue", "#304f81"],
+      ["Sky blue", "#668fb7"], ["Green", "#3f6a50"], ["Mint", "#78a98e"],
+      ["Brown", "#684737"], ["Tan", "#9b7656"], ["Burgundy", "#65353b"],
+      ["Violet", "#685177"], ["Pink", "#ba657f"], ["Cream", "#d9ccb5"]
+    ]
+  };
+
+  const DEFAULT_STYLE = {
+    bodyType: "boy",
+    tshirt: "#397457",
+    trousers: "#161619",
+    hair: "#292727",
+    skin: "#ee9a60",
+    shoes: "#292829"
+  };
+  const STORAGE_KEY = "boxxy-demo-character-style-v1";
+  const LEGACY_KEYS = [];
+  const images = new Map();
+  const sheetBundles = new Map();
+  const frameAssets = new Map();
+  const resolvedAssets = new Map();
+  const canvases = new Set();
+  const renderedFrameUrls = new Map();
+  const scratch = document.createElement("canvas");
+
+  function validStyle(candidate) {
+    const result = { ...DEFAULT_STYLE };
+    if (!candidate || typeof candidate !== "object") return result;
+    result.bodyType = BODY_TYPES.includes(candidate.bodyType) ? candidate.bodyType : DEFAULT_STYLE.bodyType;
+    for (const category of CATEGORIES) {
+      const allowed = OPTIONS[category].map(option => option[1].toLowerCase());
+      const value = String(candidate[category] || "").toLowerCase();
+      if (allowed.includes(value)) result[category] = value;
+    }
+    return result;
+  }
+
+  function loadSavedStyle() { return { ...DEFAULT_STYLE };
+  }
+
+  let style = loadSavedStyle();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(style));
+
+  function loadImage(src) {
+    if (images.has(src)) return images.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error(`Could not load ${src}`));
+      image.src = src;
+    });
+    images.set(src, promise);
+    return promise;
+  }
+
+  function activeTheme() {
+    return "bauhaus";
+  }
+
+  function loadSheetBundle(bodyType, theme = activeTheme()) {
+    const themeKey = "bauhaus";
+    const bundleKey = `${themeKey}:${bodyType}`;
+    if (sheetBundles.has(bundleKey)) return sheetBundles.get(bundleKey);
+    const root = `${CHARACTER_ASSET_ROOT}/${bodyType}`;
+    const promise = Promise.all([
+      loadImage(`${root}/base.png`),
+      ...CATEGORIES.map(category => loadImage(`${root}/${category}.png`))
+    ]).then(([base, ...layers]) => ({
+      base,
+      layers: Object.fromEntries(CATEGORIES.map((category, index) => [category, layers[index]]))
+    }));
+    sheetBundles.set(bundleKey, promise);
+    return promise;
+  }
+
+  function frameSource(image, frame) {
+    const index = FRAMES.indexOf(frame);
+    if (index < 0) throw new Error(`Unknown character frame: ${frame}`);
+    return {
+      image,
+      sx: (index % SHEET_COLS) * FRAME_WIDTH,
+      sy: Math.floor(index / SHEET_COLS) * FRAME_HEIGHT,
+      sw: FRAME_WIDTH,
+      sh: FRAME_HEIGHT
+    };
+  }
+
+  async function loadFrame(frame, bodyType = style.bodyType, theme = activeTheme()) {
+    const themeKey = "bauhaus";
+    const cacheKey = `${themeKey}:${bodyType}:${frame}`;
+    if (frameAssets.has(cacheKey)) return frameAssets.get(cacheKey);
+    const promise = loadSheetBundle(bodyType, themeKey).then(bundle => {
+      const assets = {
+        base: frameSource(bundle.base, frame),
+        layers: Object.fromEntries(CATEGORIES.map(category => [category, frameSource(bundle.layers[category], frame)]))
+      };
+      resolvedAssets.set(cacheKey, assets);
+      return assets;
+    });
+    frameAssets.set(cacheKey, promise);
+    return promise;
+  }
+
+  const ready = renderFrameUrl("player-front")
+    .then(() => {
+      document.querySelectorAll("canvas[data-character-preview]").forEach(canvas => {
+        canvases.add(canvas);
+        draw(canvas, canvas.dataset.characterPreview || "player-front");
+      });
+    }).catch(error => console.error("Character style assets could not be prepared.", error));
+
+  let characterWarmPromise = null;
+  function warmCharacterFrames() {
+    if (characterWarmPromise) return characterWarmPromise;
+    characterWarmPromise = Promise.allSettled(
+      FRAMES.filter(frame => frame !== "player-front").map(frame => renderFrameUrl(frame))
+    );
+    return characterWarmPromise;
+  }
+
+  function sizeScratch(canvas, width, height) {
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    return canvas.getContext("2d");
+  }
+
+  function drawSource(context, source, dx, dy, dw, dh) {
+    context.drawImage(source.image, source.sx, source.sy, source.sw, source.sh, dx, dy, dw, dh);
+  }
+
+  function drawTintedLayer(context, layer, colour, width, height) {
+    const off = sizeScratch(scratch, width, height);
+    off.globalCompositeOperation = "source-over";
+    off.globalAlpha = 1;
+    off.clearRect(0, 0, width, height);
+    off.fillStyle = colour;
+    off.fillRect(0, 0, width, height);
+    off.globalCompositeOperation = "multiply";
+    drawSource(off, layer, 0, 0, width, height);
+    off.globalCompositeOperation = "destination-in";
+    drawSource(off, layer, 0, 0, width, height);
+    context.globalCompositeOperation = "destination-out";
+    drawSource(context, layer, 0, 0, width, height);
+    context.globalCompositeOperation = "source-over";
+    context.drawImage(scratch, 0, 0, width, height);
+  }
+
+  function snapshotStyle() {
+    return { ...style };
+  }
+
+  function drawNow(canvas, frame, assets, allowDetached = false, requestedStyle = style) {
+    if (!canvas || !assets) return;
+    if (!allowDetached && !canvas.isConnected && !canvas.closest?.(".piece")) return;
+    const width = assets.base.sw;
+    const height = assets.base.sh;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const context = canvas.getContext("2d");
+    context.clearRect(0, 0, width, height);
+    context.globalCompositeOperation = "source-over";
+    context.globalAlpha = 1;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    drawSource(context, assets.base, 0, 0, width, height);
+    for (const category of CATEGORIES) {
+      drawTintedLayer(context, assets.layers[category], requestedStyle[category], width, height);
+    }
+    context.globalCompositeOperation = "source-over";
+    context.globalAlpha = 1;
+  }
+
+  function draw(canvas, frame = "player-front") {
+    if (!canvas) return Promise.resolve();
+    canvases.add(canvas);
+    canvas.dataset.characterFrame = frame;
+    const requestedStyle = snapshotStyle();
+    const theme = activeTheme();
+    const cacheKey = `${theme}:${requestedStyle.bodyType}:${frame}`;
+    const assets = resolvedAssets.get(cacheKey);
+    if (assets) {
+      drawNow(canvas, frame, assets, false, requestedStyle);
+      return Promise.resolve();
+    }
+    return loadFrame(frame, requestedStyle.bodyType, theme)
+      .then(loaded => drawNow(canvas, frame, loaded, false, requestedStyle));
+  }
+
+  function renderedFrameKey(frame, requestedStyle = style) {
+    return [activeTheme(), requestedStyle.bodyType, frame, ...CATEGORIES.map(category => requestedStyle[category])].join("|");
+  }
+
+  function fallbackFrameUrl(frame, bodyType = style.bodyType) {
+    return `assets/characters-fallback/${bodyType}/${frame}.png`;
+  }
+
+  function clearRenderedFrames() {
+    renderedFrameUrls.clear();
+  }
+
+  function renderFrameUrl(frame = "player-front", requestedStyle = snapshotStyle()) {
+    const key = renderedFrameKey(frame, requestedStyle);
+    const cached = renderedFrameUrls.get(key);
+    if (cached) return Promise.resolve(cached);
+    return loadFrame(frame, requestedStyle.bodyType, activeTheme()).then(assets => {
+      const output = document.createElement("canvas");
+      drawNow(output, frame, assets, true, requestedStyle);
+      const url = output.toDataURL("image/png");
+      renderedFrameUrls.set(key, url);
+      return url;
+    });
+  }
+
+  function drawImage(image, frame = "player-front") {
+    if (!image) return Promise.resolve();
+    const requestedStyle = snapshotStyle();
+    image.dataset.characterFrame = frame;
+    const requestKey = renderedFrameKey(frame, requestedStyle);
+    image.dataset.characterRequest = requestKey;
+    const cached = renderedFrameUrls.get(requestKey);
+    if (cached) {
+      image.src = cached;
+      image.dataset.characterReady = "true";
+      image.classList.remove("character-loading");
+      return Promise.resolve();
+    }
+
+    // Keep an already-rendered customised sprite visible while the replacement is
+    // composed. Only use the plain red/black fallback for a brand-new image.
+    if (!image.src || image.dataset.characterReady !== "true") {
+      image.src = fallbackFrameUrl(frame, requestedStyle.bodyType);
+    }
+    image.classList.add("character-loading");
+    return renderFrameUrl(frame, requestedStyle).then(url => {
+      if (image.dataset.characterRequest !== requestKey) return;
+      image.src = url;
+      image.dataset.characterReady = "true";
+      image.classList.remove("character-loading");
+    }).catch(error => {
+      image.classList.remove("character-loading");
+      console.error("Character image could not be rendered.", error);
+    });
+  }
+
+  function updateStyleIcon() {
+    document.querySelectorAll("[data-style-trigger] .style-shirt-body").forEach(shirt => {
+      shirt.style.fill = style.tshirt;
+    });
+    document.querySelectorAll("[data-style-trigger] .style-trousers-body").forEach(trousers => {
+      trousers.style.fill = style.trousers;
+    });
+  }
+
+  function redrawAll() {
+    updateStyleIcon();
+    clearRenderedFrames();
+    for (const canvas of [...canvases]) {
+      if (!canvas.isConnected) {
+        canvases.delete(canvas);
+        continue;
+      }
+      draw(canvas, canvas.dataset.characterFrame || canvas.dataset.characterPreview || "player-front");
+    }
+    document.querySelectorAll("img[data-character-frame]").forEach(image => {
+      drawImage(image, image.dataset.characterFrame || "player-front");
+    });
+    window.dispatchEvent(new CustomEvent("characterstylechange", { detail: { ...style } }));
+  }
+
+  function set(category, colour) {
+    if (window.BOXXY_DEMO?.enabled) return;
+    if (category === "bodyType") {
+      if (!BODY_TYPES.includes(colour) || style.bodyType === colour) return;
+      style.bodyType = colour;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(style));
+      updateSelectedSwatches();
+      redrawAll();
+      loadSheetBundle(style.bodyType, activeTheme())
+        .then(() => redrawAll())
+        .catch(error => console.error("Selected character assets could not be loaded.", error));
+      return;
+    }
+    if (!CATEGORIES.includes(category)) return;
+    const allowed = OPTIONS[category].map(option => option[1].toLowerCase());
+    const next = String(colour).toLowerCase();
+    if (!allowed.includes(next) || style[category] === next) return;
+    style[category] = next;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(style));
+    updateSelectedSwatches();
+    redrawAll();
+  }
+
+  function reset() {
+    if (window.BOXXY_DEMO?.enabled) return;
+    style = { ...DEFAULT_STYLE };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(style));
+    updateSelectedSwatches();
+    redrawAll();
+  }
+
+  const styleModal = document.getElementById("styleModal");
+  const styleTriggers = [...document.querySelectorAll("[data-style-trigger]")];
+  const styleCloseBtn = document.getElementById("styleCloseBtn");
+  const styleDoneBtn = document.getElementById("styleDoneBtn");
+  const styleResetBtn = document.getElementById("styleResetBtn");
+  const styleControls = document.getElementById("styleControls");
+  let previousFocus = null;
+
+  function buildControls() {
+    if (!styleControls) return;
+    styleControls.innerHTML = "";
+    if (window.BOXXY_DEMO?.enabled) {
+      const lock = document.createElement("div");
+      lock.className = "demo-attire-lock";
+      lock.innerHTML = '<strong>ATTIRE IS LOCKED IN THE DEMO</strong><p>Indi wears a green jumper and black trousers here.</p><a href="https://boxxy.io/" target="_blank" rel="noopener">VISIT BOXXY.IO TO UNLOCK</a>';
+      styleControls.appendChild(lock);
+      return;
+    }
+
+    const typeGroup = document.createElement("fieldset");
+    typeGroup.className = "style-group style-type-group";
+    typeGroup.dataset.styleCategory = "bodyType";
+    const typeLegend = document.createElement("legend");
+    typeLegend.textContent = LABELS.bodyType;
+    const typeChoices = document.createElement("div");
+    typeChoices.className = "style-type-choices";
+    [["INDI", "boy"], ["OLIVE", "girl"]].forEach(([label, value]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "style-type-btn";
+      button.dataset.category = "bodyType";
+      button.dataset.colour = value;
+      button.textContent = label;
+      button.setAttribute("aria-label", `Character: ${label}`);
+      button.addEventListener("click", () => set("bodyType", value));
+      typeChoices.appendChild(button);
+    });
+    typeGroup.append(typeLegend, typeChoices);
+    styleControls.appendChild(typeGroup);
+
+    for (const category of CATEGORIES) {
+      const group = document.createElement("fieldset");
+      group.className = "style-group";
+      group.dataset.styleCategory = category;
+      const legend = document.createElement("legend");
+      legend.textContent = LABELS[category];
+      const choices = document.createElement("div");
+      choices.className = "style-swatches";
+      for (const [name, colour] of OPTIONS[category]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "style-swatch";
+        button.dataset.category = category;
+        button.dataset.colour = colour.toLowerCase();
+        button.title = name;
+        button.setAttribute("aria-label", `${LABELS[category]}: ${name}`);
+        button.style.setProperty("--swatch", colour);
+        button.addEventListener("click", () => set(category, colour));
+        choices.appendChild(button);
+      }
+      group.append(legend, choices);
+      styleControls.appendChild(group);
+    }
+    updateSelectedSwatches();
+  }
+
+  function updateSelectedSwatches() {
+    document.querySelectorAll(".style-swatch, .style-type-btn").forEach(button => {
+      const cat = button.dataset.category;
+      const val = button.dataset.colour;
+      const selected = style[cat] === val;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function openModal() {
+    if (!styleModal) return;
+    previousFocus = document.activeElement;
+    styleModal.hidden = false;
+    document.body.classList.add("style-open");
+    requestAnimationFrame(() => styleCloseBtn?.focus());
+  }
+
+  function closeModal() {
+    if (!styleModal) return;
+    styleModal.hidden = true;
+    document.body.classList.remove("style-open");
+    previousFocus?.focus?.();
+  }
+
+  styleTriggers.forEach(button => button.addEventListener("click", openModal));
+  styleCloseBtn?.addEventListener("click", closeModal);
+  styleDoneBtn?.addEventListener("click", closeModal);
+  styleResetBtn?.addEventListener("click", reset);
+  styleModal?.addEventListener("pointerdown", event => {
+    if (event.target === styleModal) closeModal();
+  });
+  document.addEventListener("keydown", event => {
+    if (!styleModal?.hidden && event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+    }
+  });
+
+  buildControls();
+  updateStyleIcon();
+
+  window.CharacterStyler = {
+    ready,
+    warm: warmCharacterFrames,
+    draw,
+    drawImage,
+    redrawAll,
+    set,
+    reset,
+    get style() { return { ...style }; },
+    get compactAssets() { return true; },
+    get isOpen() { return Boolean(styleModal && !styleModal.hidden); }
+  };
+})();
+
+(() => {
+  "use strict";
+
+  const GOAL_COLOURS = window.BoxxyGoalColours;
+  const PACKS = Array.isArray(window.BOXXY_LEVEL_PACKS) && window.BOXXY_LEVEL_PACKS.length
+    ? window.BOXXY_LEVEL_PACKS
+    : [{
+        id: "microban",
+        title: "MICROBAN SERIES",
+        displayName: "Microban Series",
+        author: "David W. Skinner",
+        accent: "black",
+        levels: window.SOKOBAN_LEVELS || []
+      }];
+  const PACK_BY_ID = new Map(PACKS.map(pack => [pack.id, pack]));
+  const PACK_COLLECTION_LABELS = Object.freeze({
+    "boxxy-original-puzzle-pack-of-50-levels": "Boxxy Originals",
+    microban: "Microban",
+    jigsaw: "The Jigsaw",
+    exponentially: "Exponentially",
+    "alphabet-soup": "Alphabet Soup"
+  });
+  const PACK_COLLECTION_HEADER_HTML = Object.freeze({
+    "boxxy-original-puzzle-pack-of-50-levels": "BOXXY<br>ORIGINALS",
+    microban: "MICROBAN",
+    jigsaw: "THE JIGSAW",
+    exponentially: "EXPONENTIALLY",
+    "alphabet-soup": "ALPHABET<br>SOUP"
+  });
+  const PACK_ARTWORK = Object.freeze({
+    "boxxy-original-puzzle-pack-of-50-levels": {
+      desktop: "assets/pack-art/boxxy-originals-banner.webp",
+      mobile: "assets/pack-art/boxxy-originals-mobile.webp",
+      alt: "Indi sitting on a crate and scratching his head"
+    }
+  });
+
+  function packCollectionLabel(pack) {
+    return PACK_COLLECTION_LABELS[pack?.id]
+      || String(pack?.displayName || pack?.title || "Puzzle Pack");
+  }
+
+  function packCollectionHeaderHtml(pack) {
+    if (PACK_COLLECTION_HEADER_HTML[pack?.id]) return PACK_COLLECTION_HEADER_HTML[pack.id];
+    const safeLabel = packCollectionLabel(pack).toUpperCase().replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;"
+    })[character]);
+    return safeLabel.replace(/\s+/, "<br>");
+  }
+
+  function packArtwork(pack) {
+    return pack ? (PACK_ARTWORK[pack.id] || null) : null;
+  }
+
+  const DAILY_LAUNCH_DATE = /^\d{4}-\d{2}-\d{2}$/.test(String(window.BOXXY_DAILY_LAUNCH_DATE || ""))
+    ? String(window.BOXXY_DAILY_LAUNCH_DATE)
+    : "2026-08-30";
+  const RAW_DAILY_SCHEDULES = Array.isArray(window.BOXXY_DAILY_SCHEDULES)
+    ? window.BOXXY_DAILY_SCHEDULES
+    : [window.BOXXY_DAILY_SCHEDULE];
+  const DAILY_SCHEDULES = RAW_DAILY_SCHEDULES
+    .filter(schedule => schedule && schedule.frontEndEnabled !== false && Array.isArray(schedule.puzzles));
+  const DAILY_SCHEDULE = DAILY_SCHEDULES.find(schedule => String(schedule.month || "") === String(window.BOXXY_DAILY_MONTH_KEY || ""))
+    || DAILY_SCHEDULES[DAILY_SCHEDULES.length - 1]
+    || null;
+  const DAILY_PUZZLES = (() => {
+    const byDate = new Map();
+    DAILY_SCHEDULES.forEach(schedule => {
+      schedule.puzzles.forEach(puzzle => {
+        if (!puzzle || !/^\d{4}-\d{2}-\d{2}$/.test(String(puzzle.date || "")) || !Array.isArray(puzzle.layout)) return;
+        byDate.set(String(puzzle.date), puzzle);
+      });
+    });
+    return [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  })();
+  const DAILY_PUZZLE_BY_DATE = new Map(DAILY_PUZZLES.map(puzzle => [String(puzzle.date), puzzle]));
+  const DAILY_COMPLETIONS_KEY = "boxxy-daily-completions-v1";
+  const DAILY_STREAK_KEY = "boxxy-daily-streak-v1";
+  const DAILY_TEST_STREAK_KEY = "boxxy-daily-streak-test-v1";
+  const DAILY_INVITE_SEEN_PREFIX = "boxxy-daily-invite-seen-";
+  const DAILY_QUOTE_DISMISSED_PREFIX = "boxxy-daily-quote-dismissed-";
+  const DAILY_DATE_OVERRIDE = (() => {
+    try {
+      const value = new URLSearchParams(window.location.search).get("dailyDate");
+      return DAILY_PUZZLE_BY_DATE.has(String(value || "")) ? String(value) : "";
+    } catch (_) {
+      return "";
+    }
+  })();
+
+  function localDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function activeDailyDateKey() {
+    return DAILY_DATE_OVERRIDE || localDateKey();
+  }
+
+  function dailyPuzzleForToday() {
+    return DAILY_PUZZLE_BY_DATE.get(activeDailyDateKey()) || null;
+  }
+
+  function parseDateKey(dateKey) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey || ""));
+    if (!match) return null;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+  }
+
+  function formatDailyDate(dateKey, options = {}) {
+    const date = parseDateKey(dateKey);
+    if (!date) return String(dateKey || "");
+    try {
+      return new Intl.DateTimeFormat("en-GB", {
+        weekday: options.weekday ? (options.compact ? "short" : "long") : undefined,
+        day: "numeric",
+        month: options.long ? "long" : "short",
+        year: options.year ? "numeric" : undefined
+      }).format(date);
+    } catch (_) {
+      return dateKey;
+    }
+  }
+
+  function readDailyCompletions() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(DAILY_COMPLETIONS_KEY) || "{}");
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeDailyCompletions(completions) {
+    try { localStorage.setItem(DAILY_COMPLETIONS_KEY, JSON.stringify(completions)); } catch (_) {}
+  }
+
+  function dailyCompletion(dateKey) {
+    const value = readDailyCompletions()[String(dateKey || "")];
+    return value && typeof value === "object" ? value : null;
+  }
+
+  function recordDailyCompletion(puzzle, result) {
+    if (!puzzle?.date) return null;
+    const completions = readDailyCompletions();
+    const key = String(puzzle.date);
+    const attempt = {
+      sequence: Number(puzzle.sequence) || 0,
+      moves: Math.max(0, Number(result.moves) || 0),
+      pushes: Math.max(0, Number(result.pushes) || 0),
+      seconds: Math.max(0, Number(result.seconds) || 0),
+      completedAt: Number(result.completedAt) || Date.now()
+    };
+    const previous = completions[key];
+    const previousMoves = Number(previous?.moves);
+    const previousPushes = Number(previous?.pushes);
+    const previousSeconds = Number(previous?.seconds);
+    if (!previous || !Number.isFinite(previousMoves) || attempt.moves < Math.max(0, previousMoves)) {
+      completions[key] = attempt;
+    } else {
+      completions[key] = {
+        ...previous,
+        pushes: Number.isFinite(previousPushes) ? Math.min(Math.max(0, previousPushes), attempt.pushes) : attempt.pushes,
+        seconds: Number.isFinite(previousSeconds) ? Math.min(Math.max(0, previousSeconds), attempt.seconds) : attempt.seconds,
+        completedAt: attempt.completedAt
+      };
+    }
+    writeDailyCompletions(completions);
+    return completions[key];
+  }
+
+  function addDaysToDailyDateKey(dateKey, amount) {
+    const date = parseDateKey(dateKey);
+    if (!date) return "";
+    date.setDate(date.getDate() + Number(amount || 0));
+    return localDateKey(date);
+  }
+
+  function dailyStreakStorageKey() {
+    return DAILY_DATE_OVERRIDE ? DAILY_TEST_STREAK_KEY : DAILY_STREAK_KEY;
+  }
+
+  function readDailyStreakState() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(dailyStreakStorageKey()) || "null");
+      const rawCount = Number(parsed?.count);
+      const count = Number.isFinite(rawCount) ? Math.max(0, Math.trunc(rawCount)) : 0;
+      const lastQualifiedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(parsed?.lastQualifiedDate || ""))
+        ? String(parsed.lastQualifiedDate)
+        : "";
+
+      if (!count || !lastQualifiedDate) {
+        return { count: 0, lastQualifiedDate: "" };
+      }
+
+      return { count, lastQualifiedDate };
+    } catch (_) {
+      return { count: 0, lastQualifiedDate: "" };
+    }
+  }
+
+  function writeDailyStreakState(state) {
+    try {
+      localStorage.setItem(dailyStreakStorageKey(), JSON.stringify({
+        count: Math.max(0, Math.trunc(Number(state.count) || 0)),
+        lastQualifiedDate: String(state.lastQualifiedDate || "")
+      }));
+    } catch (_) {}
+  }
+
+  function currentDailyStreak(referenceDateKey = activeDailyDateKey()) {
+    const referenceDate = String(referenceDateKey || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) return 0;
+
+    const state = readDailyStreakState();
+    if (!state.lastQualifiedDate || state.count < 1) return 0;
+
+    if (state.lastQualifiedDate === referenceDate) return state.count;
+    if (addDaysToDailyDateKey(state.lastQualifiedDate, 1) === referenceDate) return state.count;
+    return 0;
+  }
+
+  function awardDailyStreakForCompletion(completedDateKey) {
+    const completedDate = String(completedDateKey || "");
+    const currentDate = activeDailyDateKey();
+
+    if (completedDate !== currentDate) {
+      return {
+        count: currentDailyStreak(currentDate),
+        changed: false,
+        reason: "historical"
+      };
+    }
+
+    const state = readDailyStreakState();
+
+    if (state.lastQualifiedDate === currentDate) {
+      return {
+        count: state.count,
+        changed: false,
+        reason: "already-qualified"
+      };
+    }
+
+    const yesterday = addDaysToDailyDateKey(currentDate, -1);
+    const continued = state.lastQualifiedDate === yesterday;
+    const nextState = {
+      count: continued ? state.count + 1 : 1,
+      lastQualifiedDate: currentDate
+    };
+
+    writeDailyStreakState(nextState);
+
+    return {
+      count: nextState.count,
+      changed: true,
+      reason: continued ? "continued" : "started"
+    };
+  }
+
+  function dailyStreakTier(streak) {
+    if (streak >= 365) return "silver";
+    if (streak >= 100) return "purple";
+    if (streak >= 50) return "fire";
+    if (streak >= 20) return "red";
+    if (streak >= 5) return "blue";
+    if (streak >= 1) return "green";
+    return "zero";
+  }
+
+  const SHARED_PUZZLE_PAYLOAD = null;
+  const PRIMARY_PACK_ID = PACKS[0]?.id || "microban";
+  const MICROBAN_PACK_ID = "microban";
+  const JIGSAW_PACK_ID = "jigsaw";
+  const ALWAYS_UNLOCKED_PACK_IDS = new Set([PRIMARY_PACK_ID, MICROBAN_PACK_ID]);
+  const UNLOCK_SOURCE_PACK_IDS = new Set([PRIMARY_PACK_ID, MICROBAN_PACK_ID]);
+  const ADDITIONAL_PACKS_UNLOCK_KEY = "boxxy-demo-additional-packs-unlocked-v1";
+  const ACTIVE_PACK_STORAGE_KEY = "boxxy-demo-active-pack-v1";
+  const ALL_TIME_STEPS_KEY = "boxxy-demo-total-steps-v1";
+  const ALL_TIME_PUSHES_KEY = "boxxy-demo-total-pushes-v1";
+  const LEVEL_ATTEMPTS_KEY = "boxxy-demo-level-attempts-v1";
+  const DEVICE_ID_KEY = "boxxy-device-id-v1";
+  const packStorageKeyFor = (packId, suffix) => `boxxy-demo-pack-${packId}-${suffix}-v1`;
+
+  function boxxyDeviceId() {
+    try {
+      let id = String(localStorage.getItem(DEVICE_ID_KEY) || "").trim();
+      if (id) return id;
+      if (crypto?.randomUUID) id = crypto.randomUUID();
+      else {
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        id = [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
+      }
+      localStorage.setItem(DEVICE_ID_KEY, id);
+      return id;
+    } catch (_) {
+      return "local";
+    }
+  }
+
+  function readLevelAttempts() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LEVEL_ATTEMPTS_KEY) || "null");
+      if (parsed && typeof parsed === "object" && parsed.levels && typeof parsed.levels === "object") return parsed;
+    } catch (_) {}
+    return { version: 1, levels: {} };
+  }
+
+  function recordLevelAttempt(packId, levelToken, details = {}) {
+    const cleanPackId = String(packId || "").trim();
+    const cleanToken = String(levelToken ?? "").trim();
+    if (!cleanPackId || !cleanToken) return;
+    try {
+      const data = readLevelAttempts();
+      const key = `${cleanPackId}:${cleanToken}`;
+      const deviceId = boxxyDeviceId();
+      const previous = data.levels[key] && typeof data.levels[key] === "object" ? data.levels[key] : {};
+      const devices = previous.devices && typeof previous.devices === "object" ? { ...previous.devices } : {};
+      const oldDevice = devices[deviceId] && typeof devices[deviceId] === "object" ? devices[deviceId] : {};
+      devices[deviceId] = {
+        count: Math.max(0, Math.trunc(Number(oldDevice.count) || 0)) + 1,
+        lastAt: Date.now()
+      };
+      data.levels[key] = {
+        packId: cleanPackId,
+        packName: String(details.packName || previous.packName || cleanPackId),
+        levelToken: cleanToken,
+        levelNumber: Number.isFinite(Number(details.levelNumber)) ? Number(details.levelNumber) : (Number(previous.levelNumber) || 0),
+        levelName: String(details.levelName || previous.levelName || ""),
+        devices
+      };
+      localStorage.setItem(LEVEL_ATTEMPTS_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function addLifetimeStat(key, amount = 1) {
+    try {
+      const current = Math.max(0, Math.trunc(Number(localStorage.getItem(key)) || 0));
+      localStorage.setItem(key, String(current + Math.max(0, Math.trunc(Number(amount) || 0))));
+    } catch (_) {}
+  }
+  const packCompletionStatsKeyFor = packId => packStorageKeyFor(packId, "completion-stats");
+  const PACK_ACCENT_COLOURS = Object.freeze({
+    red: "#db3b27",
+    black: "#171719",
+    green: "#2f8f5b",
+    blue: "#20539a",
+    yellow: "#e5b32a",
+    purple: "#8e44ad",
+    orange: "#f47a20",
+    teal: "#00a6b2"
+  });
+
+  function readPackCompletionStats(packId) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(packCompletionStatsKeyFor(packId)) || "null");
+      if (parsed && typeof parsed === "object" && parsed.levels && typeof parsed.levels === "object") {
+        return parsed;
+      }
+    } catch (_) {}
+    return { version: 1, levels: {} };
+  }
+
+  function writePackCompletionStats(packId, data) {
+    try { localStorage.setItem(packCompletionStatsKeyFor(packId), JSON.stringify(data)); } catch (_) {}
+  }
+
+  function recordLevelCompletionStats(pack, index, result) {
+    if (!pack?.id || !Number.isInteger(index) || index < 0) return false;
+    const data = readPackCompletionStats(pack.id);
+    const key = String(index);
+    const attempt = {
+      moves: Math.max(0, Number(result.moves) || 0),
+      pushes: Math.max(0, Number(result.pushes) || 0),
+      seconds: Math.max(0, Number(result.seconds) || 0),
+      guided: Boolean(result.guided),
+      completedAt: Number(result.completedAt) || Date.now()
+    };
+    const level = Array.isArray(pack.levels) ? pack.levels[index] : null;
+    const officialBestMoves = bestMovesForPack(pack, level);
+
+    /* Pushes and time only belong to the official best-move score. A slower
+       replay must never replace, or lend its time to, the best result. */
+    if (officialBestMoves != null && attempt.moves !== officialBestMoves) return false;
+
+    const previous = data.levels[key];
+    if (!previous || typeof previous !== "object") {
+      data.levels[key] = attempt;
+      writePackCompletionStats(pack.id, data);
+      return true;
+    }
+
+    const previousMoves = Math.max(0, Number(previous.moves) || 0);
+    if (officialBestMoves != null) {
+      /* Replace an older or guided record that does not belong to the current
+         official best. This also repairs legacy records as they are replayed. */
+      if (previousMoves !== officialBestMoves) {
+        data.levels[key] = attempt;
+        writePackCompletionStats(pack.id, data);
+        return true;
+      }
+    } else {
+      if (attempt.moves > previousMoves) return false;
+      if (attempt.moves < previousMoves) {
+        data.levels[key] = attempt;
+        writePackCompletionStats(pack.id, data);
+        return true;
+      }
+    }
+
+    let changed = false;
+    const next = { ...previous, moves: previousMoves };
+    const previousPushes = Math.max(0, Number(previous.pushes) || 0);
+    const previousSeconds = Math.max(0, Number(previous.seconds) || 0);
+
+    if (!Number.isFinite(Number(previous.pushes)) || attempt.pushes < previousPushes) {
+      next.pushes = attempt.pushes;
+      changed = true;
+    }
+    if (!Number.isFinite(Number(previous.seconds)) || attempt.seconds < previousSeconds) {
+      next.seconds = attempt.seconds;
+      changed = true;
+    }
+
+    if (!changed) return false;
+    next.completedAt = attempt.completedAt;
+    next.guided = Boolean(previous.guided && attempt.guided);
+    data.levels[key] = next;
+    writePackCompletionStats(pack.id, data);
+    return true;
+  }
+
+  function bestMovesForPack(pack, level) {
+    if (!pack?.id || !level) return null;
+    const current = localStorage.getItem(packStorageKeyFor(pack.id, `best-${level.sourceNumber}`));
+    if (current != null && Number.isFinite(Number(current))) return Number(current);
+    if (pack.id === MICROBAN_PACK_ID) {
+      const legacy = localStorage.getItem(`push-bauhaus-v22-best-${level.sourceNumber}`);
+      if (legacy != null && Number.isFinite(Number(legacy))) return Number(legacy);
+    }
+    return null;
+  }
+
+  function packCompletionTotals(pack) {
+    const data = readPackCompletionStats(pack.id);
+    let moves = 0;
+    let pushes = 0;
+    let seconds = 0;
+    let moveLevels = 0;
+    let pushLevels = 0;
+    let timeLevels = 0;
+    let recordedLevels = 0;
+
+    pack.levels.forEach((level, index) => {
+      const record = data.levels[String(index)];
+      const recordedMoves = record && typeof record === "object" && Number.isFinite(Number(record.moves))
+        ? Math.max(0, Number(record.moves))
+        : null;
+      const officialBestMoves = bestMovesForPack(pack, level);
+      const effectiveMoves = officialBestMoves != null ? Math.max(0, officialBestMoves) : recordedMoves;
+
+      if (record && typeof record === "object") recordedLevels++;
+      if (effectiveMoves != null) {
+        moves += effectiveMoves;
+        moveLevels++;
+      }
+
+      /* A level's pushes and time count only when that stored attempt has the
+         same move score as the official best. This keeps the pack time as the
+         aggregate time attached to each level's best-move result. */
+      if (!record || typeof record !== "object" || recordedMoves == null || recordedMoves !== effectiveMoves) return;
+      if (Number.isFinite(Number(record.pushes))) {
+        pushes += Math.max(0, Number(record.pushes));
+        pushLevels++;
+      }
+      if (Number.isFinite(Number(record.seconds))) {
+        seconds += Math.max(0, Number(record.seconds));
+        timeLevels++;
+      }
+    });
+
+    return {
+      moves,
+      pushes,
+      seconds,
+      moveLevels,
+      pushLevels,
+      timeLevels,
+      recordedLevels,
+      levelCount: pack.levels.length
+    };
+  }
+
+  function formatPackDuration(totalSeconds) {
+    const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    if (hours) return `${hours}h ${String(minutes).padStart(2, "0")}m ${String(remainder).padStart(2, "0")}s`;
+    if (minutes) return `${minutes}m ${String(remainder).padStart(2, "0")}s`;
+    return `${remainder}s`;
+  }
+
+  function packIsComplete(packId) {
+    if (window.BOXXY_DEMO?.enabled) return false;
+    const pack = PACK_BY_ID.get(packId);
+    if (!pack?.levels?.length) return false;
+
+    const finalIndex = pack.levels.length - 1;
+    let completed = [];
+    try {
+      const currentRaw = localStorage.getItem(packStorageKeyFor(pack.id, "completed"));
+      const legacyRaw = pack.id === MICROBAN_PACK_ID ? localStorage.getItem("boxxy-completed-levels-v1") : null;
+      completed = JSON.parse(currentRaw ?? legacyRaw ?? "[]");
+    } catch (_) {}
+
+    const finalLevel = pack.levels[finalIndex];
+    const currentBest = finalLevel
+      ? localStorage.getItem(packStorageKeyFor(pack.id, `best-${finalLevel.sourceNumber}`))
+      : null;
+    const legacyBest = pack.id === MICROBAN_PACK_ID && finalLevel
+      ? localStorage.getItem(`push-bauhaus-v22-best-${finalLevel.sourceNumber}`)
+      : null;
+
+    return (Array.isArray(completed) && completed.map(Number).includes(finalIndex)) || Boolean(currentBest || legacyBest);
+  }
+
+  function additionalPacksUnlocked() {
+    if (window.BOXXY_DEMO?.enabled) return false;
+    if (localStorage.getItem(ADDITIONAL_PACKS_UNLOCK_KEY) === "true") return true;
+    const complete = [...UNLOCK_SOURCE_PACK_IDS].some(packIsComplete);
+    if (complete) localStorage.setItem(ADDITIONAL_PACKS_UNLOCK_KEY, "true");
+    return complete;
+  }
+
+  function packIsLocked(pack) {
+    if (window.BOXXY_DEMO?.enabled) return Boolean(pack?.demoLocked || pack?.id !== PRIMARY_PACK_ID);
+    return !ALWAYS_UNLOCKED_PACK_IDS.has(pack?.id) && !additionalPacksUnlocked();
+  }
+
+  const savedPackId = localStorage.getItem(ACTIVE_PACK_STORAGE_KEY);
+  let activePack = PACK_BY_ID.get(savedPackId) || PACKS[0];
+  if (packIsLocked(activePack)) {
+    activePack = PACK_BY_ID.get(PRIMARY_PACK_ID) || PACKS[0];
+    localStorage.setItem(ACTIVE_PACK_STORAGE_KEY, activePack.id);
+  }
+  let LEVELS = Array.isArray(activePack.levels) ? activePack.levels : [];
+
+  const packStorageKey = suffix => packStorageKeyFor(activePack.id, suffix);
+  const currentLevelStorageKey = () => packStorageKey("level");
+  const currentProgressStorageKey = () => packStorageKey("progress");
+  const currentCompletedStorageKey = () => packStorageKey("completed");
+  const currentAssistedStorageKey = () => packStorageKey("assisted");
+  const currentBestStorageKey = level => packStorageKey(`best-${level.sourceNumber}`);
+  const currentCheckpointStorageKey = () => packStorageKey(`position-${levelIndex}`);
+
+  function checkpointLayoutSignature() {
+    const rows = Array.isArray(levelData?.layout) ? levelData.layout : [];
+    const text = rows.join("\n");
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `${rows.length}:${(hash >>> 0).toString(16)}`;
+  }
+
+  function readCurrentCheckpoint() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(currentCheckpointStorageKey()) || "null");
+      if (!parsed || parsed.version !== 1 || parsed.packId !== activePack.id || Number(parsed.levelIndex) !== levelIndex) return null;
+      if (parsed.layoutSignature !== checkpointLayoutSignature()) {
+        localStorage.removeItem(currentCheckpointStorageKey());
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function currentPositionFingerprint() {
+    const boxText = boxes.map(box => `${box.x},${box.y}`).sort().join(";");
+    return `${player[0]},${player[1]}|${boxText}|${moves}|${pushes}|${facing}|${playedRoute}`;
+  }
+
+  function checkpointFingerprint(checkpoint) {
+    if (!checkpoint) return "";
+    const boxText = (Array.isArray(checkpoint.boxes) ? checkpoint.boxes : [])
+      .map(box => `${Number(box.x)},${Number(box.y)}`).sort().join(";");
+    const savedPlayer = Array.isArray(checkpoint.player) ? checkpoint.player : [];
+    return `${Number(savedPlayer[0])},${Number(savedPlayer[1])}|${boxText}|${Number(checkpoint.moves) || 0}|${Number(checkpoint.pushes) || 0}|${checkpoint.facing || "front"}|${String(checkpoint.route || "")}`;
+  }
+
+  function atFreshLevelStart() {
+    return moves === 0 && pushes === 0 && !history.length && !playedRoute;
+  }
+
+  function updateSavePositionButton() {
+    if (!savePositionBtn) return;
+    const unavailable = makerTesting || sharedPuzzleMode || dailyMode;
+    savePositionBtn.hidden = unavailable;
+    if (unavailable) return;
+
+    const label = savePositionBtn.querySelector("b");
+    const icon = savePositionBtn.querySelector("span");
+    const matches = currentCheckpoint && checkpointFingerprint(currentCheckpoint) === currentPositionFingerprint();
+    const canResume = currentCheckpoint && atFreshLevelStart();
+    savePositionBtn.classList.toggle("has-checkpoint", Boolean(currentCheckpoint));
+    savePositionBtn.classList.toggle("saved-current", Boolean(matches));
+
+    if (canResume) {
+      if (label) label.textContent = "RESUME";
+      if (icon) icon.textContent = "↥";
+      savePositionBtn.title = "Restore the saved position for this level";
+      savePositionBtn.disabled = completed || autoplayRunning;
+    } else if (matches) {
+      if (label) label.textContent = "SAVED";
+      if (icon) icon.textContent = "✓";
+      savePositionBtn.title = "This position is saved";
+      savePositionBtn.disabled = true;
+    } else {
+      if (label) label.textContent = "SAVE";
+      if (icon) icon.textContent = "▣";
+      savePositionBtn.title = currentCheckpoint ? "Replace the saved position with the current one" : "Save the current position";
+      savePositionBtn.disabled = completed || autoplayRunning || moves === 0;
+    }
+  }
+
+  function checkpointIsValid(checkpoint) {
+    if (!checkpoint || !Array.isArray(checkpoint.player) || !Array.isArray(checkpoint.boxes)) return false;
+    const px = Number(checkpoint.player[0]);
+    const py = Number(checkpoint.player[1]);
+    if (!Number.isInteger(px) || !Number.isInteger(py) || !floor.has(key(px, py))) return false;
+    if (checkpoint.boxes.length !== boxes.length) return false;
+    const seen = new Set();
+    for (const box of checkpoint.boxes) {
+      const x = Number(box.x);
+      const y = Number(box.y);
+      const boxKey = key(x, y);
+      if (!Number.isInteger(x) || !Number.isInteger(y) || !floor.has(boxKey) || seen.has(boxKey) || (x === px && y === py)) return false;
+      seen.add(boxKey);
+    }
+    return true;
+  }
+
+  // A checkpoint already stores the complete successful move route. Rebuild the
+  // in-memory snapshots from that route so RESUME keeps the full Undo chain
+  // without bloating localStorage by saving every board state separately.
+  function checkpointUndoHistory(checkpoint) {
+    const route = String(checkpoint?.route || "").replace(/[^UDLR]/gi, "").toUpperCase();
+    if (!route) return [];
+
+    let parsed;
+    try {
+      parsed = parseLayout(levelData.layout, levelData.goalColours);
+    } catch (_) {
+      return null;
+    }
+
+    let simPlayer = [...parsed.player];
+    let simBoxes = parsed.boxes.map(([x, y]) => ({ x, y, moving: false }));
+    let simMoves = 0;
+    let simPushes = 0;
+    let simFacing = "front";
+    let simRoute = "";
+    const rebuilt = [];
+    const simBoxIndex = (x, y) => simBoxes.findIndex(box => box.x === x && box.y === y);
+
+    for (const code of route) {
+      const delta = CODE_TO_DELTA[code];
+      if (!delta) return null;
+      const [dx, dy] = delta;
+      const nx = simPlayer[0] + dx;
+      const ny = simPlayer[1] + dy;
+      if (!parsed.floor.has(key(nx, ny))) return null;
+
+      const index = simBoxIndex(nx, ny);
+      if (index >= 0) {
+        const bx = nx + dx;
+        const by = ny + dy;
+        if (!parsed.floor.has(key(bx, by)) || simBoxIndex(bx, by) >= 0) return null;
+      }
+
+      rebuilt.push({
+        player: [...simPlayer],
+        boxes: copyBoxes(simBoxes),
+        moves: simMoves,
+        pushes: simPushes,
+        facing: simFacing,
+        route: simRoute
+      });
+
+      simBoxes.forEach(box => { box.moving = false; });
+      if (index >= 0) {
+        simBoxes[index].x = nx + dx;
+        simBoxes[index].y = ny + dy;
+        simPushes++;
+      }
+      simPlayer = [nx, ny];
+      simMoves++;
+      simFacing = DELTA_TO_FACING(dx, dy);
+      simRoute += code;
+    }
+
+    const finalBoxes = simBoxes.map(box => `${box.x},${box.y}`).sort().join(";");
+    const savedBoxes = checkpoint.boxes.map(box => `${Number(box.x)},${Number(box.y)}`).sort().join(";");
+    const savedPlayer = checkpoint.player.map(Number);
+    if (simMoves !== Math.max(0, Number(checkpoint.moves) || 0)
+      || simPushes !== Math.max(0, Number(checkpoint.pushes) || 0)
+      || simPlayer[0] !== savedPlayer[0]
+      || simPlayer[1] !== savedPlayer[1]
+      || finalBoxes !== savedBoxes) {
+      return null;
+    }
+
+    return rebuilt;
+  }
+
+  function restoreCheckpoint() {
+    if (!checkpointIsValid(currentCheckpoint)) {
+      localStorage.removeItem(currentCheckpointStorageKey());
+      currentCheckpoint = null;
+      updateSavePositionButton();
+      if (thoughtText) thoughtText.textContent = "That saved position could not be restored.";
+      return;
+    }
+    stopAutoplay();
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    player = [Number(currentCheckpoint.player[0]), Number(currentCheckpoint.player[1])];
+    boxes = currentCheckpoint.boxes.map(box => ({ x: Number(box.x), y: Number(box.y), moving: false }));
+    moves = Math.max(0, Number(currentCheckpoint.moves) || 0);
+    pushes = Math.max(0, Number(currentCheckpoint.pushes) || 0);
+    facing = ["front", "back", "left", "right"].includes(currentCheckpoint.facing) ? currentCheckpoint.facing : "front";
+    playedRoute = String(currentCheckpoint.route || "").replace(/[^UDLR]/gi, "").toUpperCase();
+    const restoredHistory = checkpointUndoHistory(currentCheckpoint);
+    history = Array.isArray(restoredHistory) ? restoredHistory : [];
+    redoHistory = [];
+    completed = false;
+    modal.hidden = true;
+    startedAt = Date.now() - Math.max(0, Number(currentCheckpoint.elapsedMs) || 0);
+    render("idle");
+    updateTime();
+    scheduleIdle();
+    if (thoughtText) thoughtText.textContent = restoredHistory === null
+      ? "Saved position restored. Undo history was unavailable for this save."
+      : "Saved position restored. Undo is available for all saved moves.";
+  }
+
+  function saveOrRestorePosition() {
+    if (makerTesting || sharedPuzzleMode || dailyMode || completed || autoplayRunning) return;
+    if (currentCheckpoint && atFreshLevelStart()) {
+      restoreCheckpoint();
+      return;
+    }
+    if (moves === 0) return;
+    const checkpoint = {
+      version: 1,
+      packId: activePack.id,
+      levelIndex,
+      layoutSignature: checkpointLayoutSignature(),
+      player: [...player],
+      boxes: boxes.map(box => ({ x: box.x, y: box.y })),
+      moves,
+      pushes,
+      facing,
+      route: playedRoute,
+      elapsedMs: Math.max(0, Date.now() - startedAt),
+      savedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(currentCheckpointStorageKey(), JSON.stringify(checkpoint));
+      currentCheckpoint = checkpoint;
+      updateSavePositionButton();
+      if (thoughtText) thoughtText.textContent = "Position saved. Restart or reopen the level, then press Resume to return here.";
+    } catch (_) {
+      if (thoughtText) thoughtText.textContent = "The browser could not save this position.";
+    }
+  }
+
+  function clearCurrentCheckpoint() {
+    try { localStorage.removeItem(currentCheckpointStorageKey()); } catch (_) {}
+    currentCheckpoint = null;
+    updateSavePositionButton();
+  }
+
+  function storedLevelIndexForPack(pack = activePack) {
+    const key = `boxxy-pack-${pack.id}-level-v1`;
+    const legacy = pack.id === "microban"
+      ? localStorage.getItem("push-bauhaus-v33-level") || localStorage.getItem("push-bauhaus-v29-level")
+      : null;
+    const raw = localStorage.getItem(key) ?? legacy ?? 0;
+    const upper = window.BOXXY_DEMO?.enabled && pack?.id === PRIMARY_PACK_ID
+      ? Math.min(pack.levels.length - 1, window.BOXXY_DEMO.playableLevels - 1)
+      : Math.max(0, pack.levels.length - 1);
+    return Math.max(0, Math.min(Math.max(0, upper), Number(raw) || 0));
+  }
+
+  function readPackLevelProgress(pack = activePack) {
+    const levels = Array.isArray(pack?.levels) ? pack.levels : [];
+    const completed = new Set();
+    const assisted = new Set();
+    const packId = String(pack?.id || "");
+    const currentIndex = storedLevelIndexForPack(pack);
+
+    try {
+      const currentRaw = localStorage.getItem(packStorageKeyFor(packId, "completed"));
+      const legacyRaw = packId === "microban" ? localStorage.getItem("boxxy-completed-levels-v1") : null;
+      const saved = JSON.parse(currentRaw ?? legacyRaw ?? "[]");
+      if (Array.isArray(saved)) saved.forEach(value => {
+        const index = Number(value);
+        if (Number.isInteger(index) && index >= 0 && index < levels.length) completed.add(index);
+      });
+    } catch (_) {}
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(packStorageKeyFor(packId, "assisted")) ?? "[]");
+      if (Array.isArray(saved)) saved.forEach(value => {
+        const index = Number(value);
+        if (Number.isInteger(index) && index >= 0 && index < levels.length) assisted.add(index);
+      });
+    } catch (_) {}
+
+    if (packId === "microban") {
+      levels.forEach((level, index) => {
+        try {
+          if (localStorage.getItem(`push-bauhaus-v22-best-${level.sourceNumber}`)) completed.add(index);
+        } catch (_) {}
+      });
+    }
+
+    for (const index of [...assisted]) if (!completed.has(index)) assisted.delete(index);
+    let storedProgress = 0;
+    try {
+      const currentRaw = localStorage.getItem(packStorageKeyFor(packId, "progress"));
+      const legacyRaw = packId === "microban" ? localStorage.getItem("boxxy-level-progress-v1") : null;
+      const parsed = Number(currentRaw ?? legacyRaw);
+      if (Number.isFinite(parsed)) storedProgress = parsed;
+    } catch (_) {}
+    const furthestCompleted = completed.size ? Math.max(...completed) + 1 : 0;
+    const highestUnlocked = Math.min(
+      Math.max(0, levels.length - 1),
+      Math.max(0, storedProgress, furthestCompleted, currentIndex)
+    );
+    return { completed, assisted, currentIndex, highestUnlocked };
+  }
+
+  function drawLevelThumbnail(canvas, level) {
+    if (!canvas || !Array.isArray(level?.layout) || !level.layout.length) return;
+    const rows = level.layout.map(row => String(row));
+    const width = Math.max(1, ...rows.map(row => row.length));
+    const height = Math.max(1, rows.length);
+    const grid = rows.map(row => row.padEnd(width, " ").split(""));
+    const structural = (char) => char === "#" || ".$@*+".includes(char) || GOAL_COLOURS?.isTextCode?.(char);
+    let minX = width - 1, maxX = 0, minY = height - 1, maxY = 0, found = false;
+    grid.forEach((row, y) => row.forEach((char, x) => {
+      if (!structural(char)) return;
+      found = true;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }));
+    if (!found) { minX = 0; minY = 0; maxX = width - 1; maxY = height - 1; }
+    minX = Math.max(0, minX - 1); minY = Math.max(0, minY - 1);
+    maxX = Math.min(width - 1, maxX + 1); maxY = Math.min(height - 1, maxY + 1);
+
+    const viewWidth = Math.max(1, maxX - minX + 1);
+    const viewHeight = Math.max(1, maxY - minY + 1);
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    const pixelRatio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    const cssWidth = 160;
+    const cssHeight = 104;
+    canvas.width = Math.round(cssWidth * pixelRatio);
+    canvas.height = Math.round(cssHeight * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.clearRect(0, 0, cssWidth, cssHeight);
+    context.fillStyle = "#d8cdbd";
+    context.fillRect(0, 0, cssWidth, cssHeight);
+
+    const margin = 5;
+    const cell = Math.max(2, Math.min((cssWidth - margin * 2) / viewWidth, (cssHeight - margin * 2) / viewHeight));
+    const boardWidth = cell * viewWidth;
+    const boardHeight = cell * viewHeight;
+    const offsetX = (cssWidth - boardWidth) / 2;
+    const offsetY = (cssHeight - boardHeight) / 2;
+    const goalMap = level.goalColours && typeof level.goalColours === "object" ? level.goalColours : {};
+
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const raw = grid[y]?.[x] || " ";
+        const decoded = GOAL_COLOURS?.decodeTextChar?.(raw);
+        const char = decoded?.cell || raw;
+        const colourName = GOAL_COLOURS?.normalise?.(decoded?.colour || goalMap[`${x},${y}`]) || "red";
+        const colour = GOAL_COLOURS?.PALETTE?.[colourName]?.hex || "#ec2826";
+        const dx = offsetX + (x - minX) * cell;
+        const dy = offsetY + (y - minY) * cell;
+        const isWall = char === "#";
+        const isGoal = ".*+".includes(char);
+        const isBox = "$*".includes(char);
+        const isPlayer = "@+".includes(char);
+        const isFloor = isWall || isGoal || isBox || isPlayer || raw === " ";
+        if (!isFloor) continue;
+
+        context.fillStyle = isWall ? "#242426" : "#f3e8d7";
+        context.fillRect(dx, dy, Math.ceil(cell), Math.ceil(cell));
+        if (isWall) {
+          context.fillStyle = "rgba(255,255,255,.08)";
+          context.fillRect(dx, dy, Math.ceil(cell), Math.max(1, cell * .13));
+          continue;
+        }
+        context.strokeStyle = "rgba(80,63,42,.13)";
+        context.lineWidth = Math.max(.45, cell * .035);
+        context.strokeRect(dx + .25, dy + .25, Math.max(0, cell - .5), Math.max(0, cell - .5));
+        if (isGoal) {
+          context.beginPath();
+          context.arc(dx + cell / 2, dy + cell / 2, Math.max(1.3, cell * .29), 0, Math.PI * 2);
+          context.strokeStyle = colour;
+          context.lineWidth = Math.max(1, cell * .14);
+          context.stroke();
+        }
+        if (isBox) {
+          const inset = Math.max(1, cell * .12);
+          context.fillStyle = isGoal ? colour : "#efbd25";
+          context.fillRect(dx + inset, dy + inset, Math.max(1, cell - inset * 2), Math.max(1, cell - inset * 2));
+          context.strokeStyle = "rgba(55,38,18,.72)";
+          context.lineWidth = Math.max(.8, cell * .07);
+          context.strokeRect(dx + inset, dy + inset, Math.max(1, cell - inset * 2), Math.max(1, cell - inset * 2));
+        }
+        if (isPlayer) {
+          context.beginPath();
+          context.arc(dx + cell / 2, dy + cell / 2, Math.max(1.4, cell * .28), 0, Math.PI * 2);
+          context.fillStyle = "#20539a";
+          context.fill();
+          context.strokeStyle = "#f7efe4";
+          context.lineWidth = Math.max(.7, cell * .07);
+          context.stroke();
+        }
+      }
+    }
+  }
+
+  function readBest(level) {
+    const value = localStorage.getItem(currentBestStorageKey(level));
+    if (value != null) return value;
+    if (activePack.id === "microban") return localStorage.getItem(`push-bauhaus-v22-best-${level.sourceNumber}`);
+    return null;
+  }
+
+  const DIRS = {
+    left:  { dx: -1, dy: 0, code: "L" },
+    right: { dx:  1, dy: 0, code: "R" },
+    up:    { dx:  0, dy: -1, code: "U" },
+    down:  { dx:  0, dy: 1, code: "D" }
+  };
+  const DELTA_TO_FACING = (dx, dy) => dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "back" : "front";
+  const DELTA_TO_CODE = (dx, dy) => dx < 0 ? "L" : dx > 0 ? "R" : dy < 0 ? "U" : "D";
+  const CODE_TO_DELTA = {
+    L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1]
+  };
+
+  const floorLayer = document.getElementById("floorLayer");
+  const voidLayer = document.getElementById("voidLayer");
+  const wallLayer = document.getElementById("wallLayer");
+  const goalLayer = document.getElementById("goalLayer");
+  const mouseSupportLayer = document.getElementById("mouseSupportLayer");
+  const pieceLayer = document.getElementById("pieceLayer");
+  const movesEl = document.getElementById("moves");
+  const pushesEl = document.getElementById("pushes");
+  const bestEl = document.getElementById("best");
+  const timeEl = document.getElementById("time");
+  const levelCount = document.getElementById("levelCount");
+  const creditTitle = document.getElementById("creditTitle");
+  const creditSub = document.getElementById("creditSub");
+  const undoBtn = document.getElementById("undoBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const savePositionBtn = document.getElementById("savePositionBtn");
+  const soundBtn = document.getElementById("soundBtn");
+  const musicBtn = document.getElementById("musicBtn");
+  const bgMusic = document.getElementById("bgMusic");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsModal = document.getElementById("settingsModal");
+  const settingsCloseBtn = document.getElementById("settingsCloseBtn");
+  const settingsMainView = document.getElementById("settingsMainView");
+  const settingsKeyboardView = document.getElementById("settingsKeyboardView");
+  const settingsAccountView = document.getElementById("settingsAccountView");
+  const settingsKeyboardBtn = document.getElementById("settingsKeyboardBtn");
+  const settingsKeyboardBackBtn = document.getElementById("settingsKeyboardBackBtn");
+  const settingsMusicTrack = document.getElementById("settingsMusicTrack");
+  const settingsSpeedSelect = document.getElementById("settingsSpeedSelect");
+  const settingsMouseRow = document.getElementById("settingsMouseRow");
+  const settingsMouseToggle = document.getElementById("settingsMouseToggle");
+  const settingsControlsPanel = document.getElementById("settingsControlsPanel");
+  const settingsContactBtn = document.getElementById("settingsContactBtn");
+  const levelBtn = document.getElementById("levelBtn");
+  const levelPicker = document.getElementById("levelPicker");
+  const levelPickerTitle = document.getElementById("levelPickerTitle");
+  const levelButtons = document.getElementById("levelButtons");
+  const levelCloseBtn = document.getElementById("levelCloseBtn");
+  const levelResetBtn = document.getElementById("levelResetBtn");
+  const collectionCompleteStar = document.getElementById("collectionCompleteStar");
+  const completedPackStars = document.getElementById("completedPackStars");
+  const dailyStreak = document.getElementById("dailyStreak");
+  const dailyStreakNumber = document.getElementById("dailyStreakNumber");
+  const dailyQuotePrompt = document.getElementById("dailyQuotePrompt");
+  const dailyQuotePlay = document.getElementById("dailyQuotePlay");
+  const dailyQuoteDismiss = document.getElementById("dailyQuoteDismiss");
+  const dailyQuoteMeta = document.getElementById("dailyQuoteMeta");
+  const dailyInviteModal = document.getElementById("dailyInviteModal");
+  const dailyInviteClose = document.getElementById("dailyInviteClose");
+  const dailyInviteLater = document.getElementById("dailyInviteLater");
+  const dailyInvitePlay = document.getElementById("dailyInvitePlay");
+  const dailyInviteText = document.getElementById("dailyInviteText");
+  const dailyInviteStatus = document.getElementById("dailyInviteStatus");
+  const dailyArchiveModal = document.getElementById("dailyArchiveModal");
+  const dailyArchiveCloseBtn = document.getElementById("dailyArchiveCloseBtn");
+  const dailyArchiveMonths = document.getElementById("dailyArchiveMonths");
+  const dailyArchiveSummary = document.getElementById("dailyArchiveSummary");
+  const dailyArchiveCountdownLabel = document.getElementById("dailyArchiveCountdownLabel");
+  const dailyArchiveCountdown = document.getElementById("dailyArchiveCountdown");
+  const dailyArchiveCountdownDate = document.getElementById("dailyArchiveCountdownDate");
+  const grandCelebration = document.getElementById("grandCelebration");
+  const resetConfirmModal = document.getElementById("resetConfirmModal");
+  const resetConfirmBtn = document.getElementById("resetConfirmBtn");
+  const resetCancelBtn = document.getElementById("resetCancelBtn");
+  const modal = document.getElementById("completeModal");
+  const completeText = document.getElementById("completeText");
+  const dailySharePanel = document.getElementById("dailySharePanel");
+  const dailyShareText = document.getElementById("dailyShareText");
+  const dailyShareButton = document.getElementById("dailyShareButton");
+  const dailyCopyButton = document.getElementById("dailyCopyButton");
+  const dailyShareStatus = document.getElementById("dailyShareStatus");
+  const packStarAward = document.getElementById("packStarAward");
+  const packStarAwardIcon = document.getElementById("packStarAwardIcon");
+  const packStarAwardText = document.getElementById("packStarAwardText");
+  const packCompletionStats = document.getElementById("packCompletionStats");
+  const packTotalMoves = document.getElementById("packTotalMoves");
+  const packTotalPushes = document.getElementById("packTotalPushes");
+  const packTotalTime = document.getElementById("packTotalTime");
+  const completeTitle = document.getElementById("completeTitle");
+  const completedPackHeading = document.getElementById("completedPackHeading");
+  const completeKicker = modal?.querySelector(".complete-kicker");
+  const completeCard = modal?.querySelector(".complete-card");
+  const completeSprite = document.getElementById("completeSprite");
+  const nextBtn = document.getElementById("nextBtn");
+  const dailyCompletionActions = document.getElementById("dailyCompletionActions");
+  const standardCompletionActions = document.getElementById("standardCompletionActions");
+  const dailyCompletePackBtn = document.getElementById("dailyCompletePackBtn");
+  const dailyCompleteArchiveBtn = document.getElementById("dailyCompleteArchiveBtn");
+  const completeCloseBtn = document.getElementById("completeCloseBtn");
+  const nextBtnLabel = nextBtn?.querySelector("span");
+  const nextBtnIcon = nextBtn?.querySelector("b");
+  const claimPrizeBtn = document.getElementById("claimPrizeBtn");
+  const prizeModal = document.getElementById("prizeModal");
+  const prizeCloseBtn = document.getElementById("prizeCloseBtn");
+  const makerApplySolveBtn = document.getElementById("makerApplySolveBtn");
+  const finalPackPicker = document.getElementById("finalPackPicker");
+  const finalPackStatus = document.getElementById("finalPackStatus");
+  const finalPackGrid = document.getElementById("finalPackGrid");
+  const finalPackMoreBtn = document.getElementById("finalPackMoreBtn");
+  const packModal = document.getElementById("packModal");
+  const packGrid = document.getElementById("packGrid");
+  const packCloseBtn = document.getElementById("packCloseBtn");
+  const celebration = document.getElementById("celebration");
+  const board = document.getElementById("board");
+  const boardWrap = document.querySelector(".board-wrap");
+  const mouseSupportHotspot = document.getElementById("mouseSupportHotspot");
+  const mouseSupportModal = document.getElementById("mouseSupportModal");
+  const mouseSupportCancelBtn = document.getElementById("mouseSupportCancelBtn");
+  const mouseSupportEnableBtn = document.getElementById("mouseSupportEnableBtn");
+  const firstPersonHotspot = document.getElementById("firstPersonHotspot");
+  const firstPersonCanvas = document.getElementById("firstPersonCanvas");
+  const firstPersonBoom = document.getElementById("firstPersonBoom");
+
+  const firstPersonCameraControl = document.createElement("div");
+  firstPersonCameraControl.id = "firstPersonCameraControl";
+  firstPersonCameraControl.className = "first-person-camera-control";
+  firstPersonCameraControl.hidden = true;
+  firstPersonCameraControl.innerHTML = `
+    <div class="first-person-camera-heading">
+      <span>CAMERA</span>
+      <output id="firstPersonCameraValue" for="firstPersonCameraSlider">FIRST PERSON</output>
+    </div>
+    <input id="firstPersonCameraSlider" class="first-person-camera-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Zoom the 3D camera from first person to the whole map">
+    <div class="first-person-camera-scale" aria-hidden="true"><span>FIRST PERSON</span><span>WHOLE MAP</span></div>`;
+  board?.appendChild(firstPersonCameraControl);
+  const firstPersonCameraSlider = firstPersonCameraControl.querySelector("#firstPersonCameraSlider");
+  const firstPersonCameraValue = firstPersonCameraControl.querySelector("#firstPersonCameraValue");
+
+  const bgDecor = document.getElementById("bgDecor");
+  const app = document.querySelector(".app");
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+  const mobileFullscreenBtn = document.getElementById("mobileFullscreenBtn");
+  const zenNextBtn = document.getElementById("zenNextBtn");
+  const legalBtn = document.getElementById("legalBtn");
+  const legalModal = document.getElementById("legalModal");
+  const legalCloseBtn = document.getElementById("legalCloseBtn");
+  const legalVersion = document.getElementById("legalVersion");
+  const legalLastUpdated = document.getElementById("legalLastUpdated");
+  const autoSolveBtn = document.getElementById("autoSolveBtn");
+  const cancelGuidedBtn = document.getElementById("cancelGuidedBtn");
+  const instruction = document.querySelector(".instruction");
+  const thoughtText = document.getElementById("thoughtText");
+  const splashScreen = document.getElementById("splashScreen");
+  const collectionBtn = document.getElementById("collectionBtn");
+  const collectionName = document.getElementById("collectionName");
+  const themeModal = document.getElementById("themeModal");
+  const themeCloseBtn = document.getElementById("themeCloseBtn");
+  const themeChoices = [...document.querySelectorAll("[data-theme-choice]")];
+  const makerReturnBtn = document.getElementById("makerReturnBtn");
+  const levelMakerModal = document.getElementById("levelMakerModal");
+
+  let levelIndex = storedLevelIndexForPack();
+  let levelData = null;
+  let width = 1;
+  let height = 1;
+  let walls = new Set();
+  let floor = new Set();
+  let outside = new Set();
+  let player = [0, 0];
+  let boxes = [];
+  let goals = [];
+  let moves = 0;
+  let pushes = 0;
+  let history = [];
+  let redoHistory = [];
+  let facing = "front";
+  let completed = false;
+  let makerTesting = false;
+  let sharedPuzzleMode = false;
+  let sharedPuzzleName = "";
+  let dailyMode = false;
+  let dailyPuzzle = null;
+  let dailyMidnightTimer = 0;
+  let dailyArchiveCountdownTimer = 0;
+  let makerLayout = null;
+  let makerGoalColours = {};
+  let makerSolution = "";
+  let playedRoute = "";
+  let makerCompletedRoute = "";
+  let completeMode = "normal";
+  let completionPackContext = null;
+  let startedAt = 0;
+  let timer = null;
+  let idleTimer = null;
+  let animTimer = null;
+  let boardStepMotion = null;
+
+  function updatePackCollectionLabels(pack = activePack) {
+    const label = dailyMode ? "Boxxy Dailys" : packCollectionLabel(pack);
+    if (collectionName) collectionName.innerHTML = dailyMode ? "BOXXY<br>DAILYS" : packCollectionHeaderHtml(pack);
+    document.querySelectorAll("[data-pack-context-label]").forEach(element => {
+      element.textContent = label.toUpperCase();
+    });
+  }
+  let blockedPushHeld = false;
+  let soundOn = localStorage.getItem("boxxy-sound-v1") !== "off";
+  let musicOn = localStorage.getItem("push-bauhaus-music") !== "off";
+  const MUSIC_PLAY_ALL_ID = "__demo_disabled__";
+  const BOXXY_MUSIC_TRACKS = Object.freeze({
+    ivory: { label: "Cracked Ivory Drift", src: "assets/audio/cracked-ivory-drift.mp3" }
+  });
+  const storedMusicTrackId = "ivory";
+  let selectedMusicTrackId = "ivory";
+  let musicPlayAllIndex = 0;
+  let musicPausedForHiddenTab = false;
+  let audioCtx = null;
+  let autoplayRunning = false;
+  let autoplayTimer = null;
+  let guidedSolveUsed = false;
+  const GUIDED_SOLVE_SECRET = "";
+  let guidedSolveSecretIndex = 0;
+  let guidedSolveSecretTimer = null;
+  let mouseSupportClickCount = 0;
+  let mouseSupportArmed = false;
+  let mouseSupportResetTimer = null;
+  let mouseSupportEnabled = localStorage.getItem("boxxy-mouse-support-v1") === "on";
+  let mouseSupportBusy = false;
+  let mouseSupportExecutingStep = false;
+  let mouseSupportRouteTimer = null;
+  let mouseSupportSelectedBoxIndex = -1;
+  let mouseSupportPlans = new Map();
+  let mouseSupportIgnoreClickUntil = 0;
+  let firstPersonMode = false;
+  let firstPersonHeading = 2;
+  let firstPersonClickCount = 0;
+  let firstPersonArmed = false;
+  let firstPersonResetTimer = null;
+  let firstPersonRenderFrame = 0;
+  let firstPersonBoomTimer = 0;
+  let firstPersonMotion = null;
+  let firstPersonCameraZoom = 0;
+  const firstPersonAvatarImages = new Map();
+  let currentAnimation = "idle";
+  let thoughtTimer = null;
+  let lastThought = "";
+  let recentThoughts = [];
+  let currentCheckpoint = null;
+  let recentThoughtParts = Object.create(null);
+  let thoughtReady = false;
+  let audioUnlocked = false;
+  let konamiIndex = 0;
+  let konamiShowcaseActive = false;
+  let konamiMusic = null;
+  let konamiResumeBackgroundMusic = false;
+  let konamiPreviousSoundOn = null;
+  let phoneZenActivatedKonamiMotion = false;
+  let backgroundDecorBuilt = false;
+  let backgroundFadeTimer = null;
+  let backgroundBuildNonce = 0;
+  let packStatsAnimationFrame = 0;
+  let completedLevels = new Set();
+  let assistedLevels = new Set();
+  let highestUnlockedLevel = 0;
+
+  /* BOXXY v175 — deliberately limited, anonymous gameplay analytics.
+     No puzzle layouts, typed names, email addresses or editor content are sent. */
+
+  function boxxyAnalyticsOrientation() {
+    const type = String(window.screen?.orientation?.type || "");
+    if (type.startsWith("portrait")) return "portrait";
+    if (type.startsWith("landscape")) return "landscape";
+    return window.innerWidth >= window.innerHeight ? "landscape" : "portrait";
+  }
+
+  function boxxyAnalyticsInputMode() {
+    return window.matchMedia?.("(pointer: coarse)")?.matches ? "touch" : "pointer";
+  }
+
+  const boxxyAnalyticsQueue = [];
+  let boxxyAnalyticsReady = Boolean(window.BOXXY_POSTHOG_READY);
+
+  function sendBoxxyAnalytics(eventName, properties) {
+    const client = window.BOXXY_POSTHOG_INSTANCE || window.posthog;
+    if (!client || typeof client.capture !== "function") return false;
+    client.capture(eventName, properties);
+    return true;
+  }
+
+  function flushBoxxyAnalyticsQueue() {
+    boxxyAnalyticsReady = Boolean(window.BOXXY_POSTHOG_READY);
+    if (!boxxyAnalyticsReady) return;
+    while (boxxyAnalyticsQueue.length) {
+      const queued = boxxyAnalyticsQueue.shift();
+      try {
+        if (!sendBoxxyAnalytics(queued.eventName, queued.properties)) {
+          boxxyAnalyticsQueue.unshift(queued);
+          break;
+        }
+      } catch (_) {
+        /* One failed event must not block the game or later events. */
+      }
+    }
+  }
+
+  window.addEventListener("boxxy-posthog-ready", flushBoxxyAnalyticsQueue);
+
+  function captureBoxxyAnalytics(eventName, properties = {}) {
+    try {
+      const payload = {
+        game: "BOXXY",
+        game_version: Number(window.BOXXY_RELEASE?.version || 0),
+        orientation: boxxyAnalyticsOrientation(),
+        input_mode: boxxyAnalyticsInputMode(),
+        ...properties
+      };
+      if (!boxxyAnalyticsReady || !window.BOXXY_POSTHOG_READY) {
+        boxxyAnalyticsQueue.push({ eventName, properties: payload });
+        return;
+      }
+      if (!sendBoxxyAnalytics(eventName, payload)) {
+        boxxyAnalyticsQueue.push({ eventName, properties: payload });
+      }
+    } catch (_) {
+      /* Analytics must never interfere with the game. */
+    }
+  }
+
+  function currentLevelAnalytics(properties = {}) {
+    if (dailyMode && dailyPuzzle) {
+      return {
+        pack_id: "daily-boxxy",
+        pack_name: "Daily Boxxy",
+        level_number: Number(dailyPuzzle.sequence) || 0,
+        level_count: Number(DAILY_PUZZLES.length || 0),
+        daily_date: String(dailyPuzzle.date || ""),
+        ...properties
+      };
+    }
+    return {
+      pack_id: String(activePack?.id || ""),
+      pack_name: String(activePack?.displayName || activePack?.title || ""),
+      level_number: Number(levelIndex) + 1,
+      level_count: Number(LEVELS?.length || 0),
+      ...properties
+    };
+  }
+
+  function elapsedLevelSeconds() {
+    return startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 1000)) : 0;
+  }
+
+  /* Demo build: celebration sprite sheet removed to keep the package small. */
+  function showRandomCompletionSprite() {}
+
+  function loadLevelProgress() {
+    completedLevels = new Set();
+    assistedLevels = new Set();
+    try {
+      const currentRaw = localStorage.getItem(currentCompletedStorageKey());
+      const legacyRaw = activePack.id === "microban" ? localStorage.getItem("boxxy-completed-levels-v1") : null;
+      const savedCompleted = JSON.parse(currentRaw ?? legacyRaw ?? "[]");
+      if (Array.isArray(savedCompleted)) {
+        savedCompleted.forEach(value => {
+          const index = Number(value);
+          if (Number.isInteger(index) && index >= 0 && index < LEVELS.length) completedLevels.add(index);
+        });
+      }
+    } catch (_) {}
+
+    try {
+      const savedAssisted = JSON.parse(localStorage.getItem(currentAssistedStorageKey()) ?? "[]");
+      if (Array.isArray(savedAssisted)) {
+        savedAssisted.forEach(value => {
+          const index = Number(value);
+          if (Number.isInteger(index) && index >= 0 && index < LEVELS.length) assistedLevels.add(index);
+        });
+      }
+    } catch (_) {}
+
+    if (activePack.id === "microban") {
+      LEVELS.forEach((level, index) => {
+        if (localStorage.getItem(`push-bauhaus-v22-best-${level.sourceNumber}`)) completedLevels.add(index);
+      });
+    }
+
+    for (const index of [...assistedLevels]) {
+      if (!completedLevels.has(index)) assistedLevels.delete(index);
+    }
+
+    const currentProgress = localStorage.getItem(currentProgressStorageKey());
+    const legacyProgress = activePack.id === "microban" ? localStorage.getItem("boxxy-level-progress-v1") : null;
+    const storedProgress = Number(currentProgress ?? legacyProgress);
+    const furthestCompleted = completedLevels.size ? Math.max(...completedLevels) + 1 : 0;
+    highestUnlockedLevel = Math.max(
+      0,
+      Number.isFinite(storedProgress) ? storedProgress : 0,
+      furthestCompleted,
+      levelIndex
+    );
+    highestUnlockedLevel = Math.min(highestUnlockedLevel, Math.max(0, LEVELS.length - 1));
+    saveLevelProgress();
+  }
+
+  function saveLevelProgress() {
+    localStorage.setItem(currentProgressStorageKey(), String(highestUnlockedLevel));
+    localStorage.setItem(currentCompletedStorageKey(), JSON.stringify([...completedLevels].sort((a, b) => a - b)));
+    localStorage.setItem(currentAssistedStorageKey(), JSON.stringify([...assistedLevels].sort((a, b) => a - b)));
+  }
+
+  function applyTheme(_theme, redraw = true) {
+    currentTheme = "bauhaus";
+    document.body.dataset.theme = "bauhaus";
+    localStorage.setItem("boxxy-theme", "bauhaus");
+    updatePackCollectionLabels(activePack);
+    const wardrobeKicker = document.querySelector(".style-kicker");
+    if (wardrobeKicker) wardrobeKicker.textContent = "BAUHAUS WARDROBE";
+    themeChoices.forEach(button => button.classList.toggle("active", button.dataset.themeChoice === "bauhaus"));
+    const splashImg = splashScreen?.querySelector("img");
+    if (splashImg) splashImg.src = "assets/ui/boxxy-splash.png";
+    if (redraw && levelData) {
+      buildFloor();
+      buildVoid();
+      buildWalls();
+      buildGoals();
+      render();
+      window.CharacterStyler?.redrawAll?.();
+    }
+  }
+
+  function openThemeModal(){ if (themeModal) themeModal.hidden = false; }
+  function closeThemeModal(){ if (themeModal) themeModal.hidden = true; }
+
+  function collectionIsComplete() {
+    return Boolean(LEVELS.length) && completedLevels.has(LEVELS.length - 1);
+  }
+
+  function activePackEarnsPrize(pack = activePack) {
+    return pack?.id === PRIMARY_PACK_ID && pack?.levels?.length === 50 && packIsComplete(pack.id);
+  }
+
+  function setCompletionActionMode(mode = "standard") {
+    const daily = mode === "daily";
+    const standard = mode === "standard";
+    if (dailyCompletionActions) dailyCompletionActions.hidden = !daily;
+    if (standardCompletionActions) standardCompletionActions.hidden = !standard;
+  }
+
+  function configureFinalCompletionActions(pack = completionPackContext || activePack) {
+    setCompletionActionMode("final");
+    if (claimPrizeBtn) claimPrizeBtn.hidden = !activePackEarnsPrize(pack);
+  }
+
+  function restoreStandardCompletionActions() {
+    setCompletionActionMode("standard");
+    if (claimPrizeBtn) claimPrizeBtn.hidden = true;
+    if (dailySharePanel) dailySharePanel.hidden = true;
+    if (dailyShareStatus) dailyShareStatus.textContent = "";
+    completeCard?.classList.remove("daily-complete");
+  }
+
+  function openPrizeModal() {
+    const pack = completionPackContext || activePack;
+    if (!prizeModal || !activePackEarnsPrize(pack)) return;
+    if (modal) modal.hidden = true;
+    prizeModal.hidden = false;
+    prizeCloseBtn?.focus({ preventScroll: true });
+  }
+
+  function closePrizeModal() {
+    if (prizeModal) prizeModal.hidden = true;
+  }
+
+  function stopPackStatsAnimation() {
+    if (packStatsAnimationFrame) cancelAnimationFrame(packStatsAnimationFrame);
+    packStatsAnimationFrame = 0;
+  }
+
+  function packStatBox(element) {
+    return element?.closest?.("div") || null;
+  }
+
+  function clearPackStatTargets() {
+    [packTotalMoves, packTotalPushes, packTotalTime].forEach(element => {
+      packStatBox(element)?.classList.remove("pack-stat-target-hit");
+    });
+  }
+
+  function markPackStatTarget(element, soundIndex) {
+    const box = packStatBox(element);
+    if (!box || box.classList.contains("pack-stat-target-hit")) return;
+    box.classList.add("pack-stat-target-hit");
+    sfx.packStatTarget(soundIndex);
+  }
+
+  function hidePackCompletionStats() {
+    stopPackStatsAnimation();
+    clearPackStatTargets();
+    if (packCompletionStats) packCompletionStats.hidden = true;
+  }
+
+  function hidePackStarAward() {
+    if (packStarAward) packStarAward.hidden = true;
+  }
+
+  const PACK_STAR_AWARD_MESSAGES = Object.freeze([
+    packName => `A star has been added to your badge collection for completing “${packName}”. Find it beside BOXXY at the top of your screen, you box-pusher extraordinaire.`,
+    packName => `You earned a star for completing “${packName}”. It is waiting beside BOXXY at the top of your screen, you crate-shifting champion.`,
+    packName => `“${packName}” is complete, and its star now sits beside BOXXY at the top of your screen, you warehouse wizard.`,
+    packName => `Your new star for conquering “${packName}” is beside BOXXY at the top of your screen, you puzzle-pushing prodigy.`,
+    packName => `Pack complete. Look beside BOXXY at the top of your screen for your latest star, you Sokoban superstar.`
+  ]);
+  const PACK_JIGSAW_AWARD_MESSAGES = Object.freeze([
+    packName => `A jigsaw puzzle piece has been added to your badge collection for completing “${packName}”. Find it beside BOXXY at the top of your screen, you box-pusher extraordinaire.`,
+    packName => `You completed “${packName}” and earned its jigsaw puzzle piece. It is waiting beside BOXXY at the top of your screen, you puzzle-pushing prodigy.`,
+    packName => `“${packName}” is complete. Its jigsaw puzzle piece now sits beside BOXXY at the top of your screen, you crate-shifting champion.`
+  ]);
+  const PACK_STAR_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M50 6 62.7 34.2 93.5 37.5 70.5 58.3 77 88.5 50 73 23 88.5 29.5 58.3 6.5 37.5 37.3 34.2Z"/></svg>';
+  const PACK_JIGSAW_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M8 26H34C34 14 40 6 50 6S66 14 66 26H82V38C82 42 84 44 88 44C94 44 98 48 98 54S94 66 88 66C84 66 82 68 82 72V90H64C64 78 58 72 50 72S36 78 36 90H8V64C20 64 28 58 28 50S20 36 8 36Z"/></svg>';
+  const PACK_ALPHABET_SOUP_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M50 6 87 94H68L60 75H40L32 94H13L50 6ZM50 31 43 56H57L50 31ZM35 62H65V74H35V62Z"/></svg>';
+  const PACK_ALPHABET_SOUP_BADGE_HTML = '<span aria-hidden="true">A</span>';
+  const lastPackAwardMessage = { star: -1, jigsaw: -1 };
+
+  function packRewardKind(pack) {
+    if (pack?.id === JIGSAW_PACK_ID) return "jigsaw";
+    if (pack?.id === "alphabet-soup") return "alphabet";
+    return "star";
+  }
+
+  function packRewardSvg(pack) {
+    const kind = packRewardKind(pack);
+    if (kind === "jigsaw") return PACK_JIGSAW_SVG;
+    if (kind === "alphabet") return PACK_ALPHABET_SOUP_BADGE_HTML;
+    return PACK_STAR_SVG;
+  }
+
+  function nextPackAwardMessage(pack) {
+    const kind = packRewardKind(pack);
+    const messages = kind === "jigsaw"
+      ? PACK_JIGSAW_AWARD_MESSAGES
+      : kind === "alphabet"
+        ? [
+            packName => `A letter A has been added to your badge collection for completing “${packName}”. Find it beside BOXXY at the top of your screen, you box-pusher extraordinaire.`,
+            packName => `You completed “${packName}” and earned its A badge. It is waiting beside BOXXY at the top of your screen, you word-loving warehouse wizard.`,
+            packName => `“${packName}” is complete. Its A badge now sits beside BOXXY at the top of your screen, you alphabet-shifting champion.`
+          ]
+        : PACK_STAR_AWARD_MESSAGES;
+    let index = Math.floor(Math.random() * messages.length);
+    if (messages.length > 1 && index === lastPackAwardMessage[kind]) {
+      index = (index + 1 + Math.floor(Math.random() * (messages.length - 1))) % messages.length;
+    }
+    lastPackAwardMessage[kind] = index;
+    const packName = String(pack?.displayName || pack?.title || "this puzzle pack");
+    return messages[index](packName);
+  }
+
+  function showPackStarAward(pack) {
+    if (!packStarAward || !pack) return;
+    const kind = packRewardKind(pack);
+    packStarAward.hidden = false;
+    packStarAward.dataset.rewardType = kind;
+    packStarAward.setAttribute("aria-label", kind === "jigsaw" ? "Pack completion jigsaw puzzle piece awarded" : kind === "alphabet" ? "Pack completion A badge awarded" : "Pack completion star awarded");
+    if (packStarAwardIcon) {
+      packStarAwardIcon.innerHTML = packRewardSvg(pack);
+      packStarAwardIcon.style.setProperty("--pack-star-colour", packAccentColour(pack));
+    }
+    if (packStarAwardText) packStarAwardText.textContent = nextPackAwardMessage(pack);
+  }
+
+  function packCountDuration(_target, kind) {
+    /* All three counters start together and land in a clear, evenly spaced order. */
+    if (kind === "moves") return 3200;
+    if (kind === "pushes") return 4000;
+    return 4800;
+  }
+
+  function setPackStatValues(totals, values) {
+    if (packTotalMoves) packTotalMoves.textContent = totals.moveLevels ? Math.max(0, Math.round(values.moves)).toLocaleString() : "—";
+    if (packTotalPushes) packTotalPushes.textContent = totals.pushLevels ? Math.max(0, Math.round(values.pushes)).toLocaleString() : "—";
+    if (packTotalTime) packTotalTime.textContent = totals.timeLevels ? formatPackDuration(values.seconds) : "—";
+  }
+
+  function animatePackCompletionStats(totals) {
+    stopPackStatsAnimation();
+    clearPackStatTargets();
+    if (!totals) return;
+
+    const targets = [
+      { key: "moves", duration: packCountDuration(totals.moves, "moves"), available: Boolean(totals.moveLevels), element: packTotalMoves, soundIndex: 0 },
+      { key: "pushes", duration: packCountDuration(totals.pushes, "pushes"), available: Boolean(totals.pushLevels), element: packTotalPushes, soundIndex: 1 },
+      { key: "seconds", duration: packCountDuration(totals.seconds, "time"), available: Boolean(totals.timeLevels), element: packTotalTime, soundIndex: 2 }
+    ];
+
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      setPackStatValues(totals, totals);
+      targets.forEach(target => {
+        if (target.available) markPackStatTarget(target.element, target.soundIndex);
+      });
+      return;
+    }
+
+    const reached = new Set();
+    const start = performance.now();
+    const easeOutCubic = value => 1 - Math.pow(1 - value, 3);
+    const maxDuration = Math.max(...targets.map(target => target.duration));
+
+    const tick = now => {
+      const elapsed = Math.max(0, now - start);
+      const values = {
+        moves: totals.moves * easeOutCubic(Math.min(1, elapsed / targets[0].duration)),
+        pushes: totals.pushes * easeOutCubic(Math.min(1, elapsed / targets[1].duration)),
+        seconds: totals.seconds * easeOutCubic(Math.min(1, elapsed / targets[2].duration))
+      };
+      setPackStatValues(totals, values);
+
+      targets.forEach(target => {
+        if (target.available && elapsed >= target.duration && !reached.has(target.key)) {
+          reached.add(target.key);
+          markPackStatTarget(target.element, target.soundIndex);
+        }
+      });
+
+      if (elapsed < maxDuration) {
+        packStatsAnimationFrame = requestAnimationFrame(tick);
+      } else {
+        packStatsAnimationFrame = 0;
+        setPackStatValues(totals, totals);
+        targets.forEach(target => {
+          if (target.available && !reached.has(target.key)) markPackStatTarget(target.element, target.soundIndex);
+        });
+      }
+    };
+
+    packStatsAnimationFrame = requestAnimationFrame(tick);
+  }
+
+  function renderPackCompletionStats(pack, animate = false) {
+    if (!packCompletionStats || !pack) return null;
+    const totals = packCompletionTotals(pack);
+    packCompletionStats.hidden = false;
+    clearPackStatTargets();
+    setPackStatValues(totals, animate ? { moves: 0, pushes: 0, seconds: 0 } : totals);
+    if (animate) requestAnimationFrame(() => animatePackCompletionStats(totals));
+    return totals;
+  }
+
+  function setZenNextButtonVisible(visible) {
+    if (!zenNextBtn) return;
+    zenNextBtn.hidden = !Boolean(visible);
+  }
+
+  function formatReleaseDate(isoDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ""));
+    if (!match) return "—";
+    return `${Number(match[3])}.${Number(match[2])}.${match[1]}`;
+  }
+
+  function renderReleaseMetadata() {
+    const release = window.BOXXY_RELEASE || {};
+    const version = Number(release.version);
+    const isoDate = String(release.lastUpdated || "");
+
+    if (legalVersion) {
+      legalVersion.textContent = release.demo ? `DEMO V${String(release.version || "1")}` : (Number.isFinite(version) && version > 0
+        ? String(Math.trunc(version))
+        : "—");
+    }
+    if (legalLastUpdated) {
+      legalLastUpdated.textContent = formatReleaseDate(isoDate);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) legalLastUpdated.dateTime = isoDate;
+      else legalLastUpdated.removeAttribute("datetime");
+    }
+  }
+
+  function openLegalModal() {
+    if (!legalModal) return;
+    renderReleaseMetadata();
+    legalModal.hidden = false;
+    requestAnimationFrame(() => legalCloseBtn?.focus());
+  }
+
+  function closeLegalModal() {
+    if (!legalModal) return;
+    legalModal.hidden = true;
+    legalBtn?.focus();
+  }
+
+  function closeCompleteModal() {
+    const showZenNext = phoneZenModeActive() && completeMode === "normal" && levelIndex < LEVELS.length - 1;
+    if (modal) modal.hidden = true;
+    setZenNextButtonVisible(showZenNext);
+    restoreStandardCompletionActions();
+    completeCard?.classList.remove("final-complete");
+    completionPackContext = null;
+    hidePackCompletionStats();
+    hidePackStarAward();
+  }
+
+  function packAccentColour(pack) {
+    return PACK_ACCENT_COLOURS[String(pack?.accent || "black").toLowerCase()] || PACK_ACCENT_COLOURS.black;
+  }
+
+
+  function updateDailyStreak() {
+    if (!dailyStreak) return;
+    const streak = currentDailyStreak();
+    const tier = dailyStreakTier(streak);
+    dailyStreak.dataset.tier = tier;
+    dailyStreak.dataset.digits = String(Math.min(5, String(streak).length));
+    if (dailyStreakNumber) dailyStreakNumber.textContent = String(streak);
+    const label = `Daily Boxxy streak: ${streak} ${streak === 1 ? "day" : "days"}`;
+    dailyStreak.setAttribute("aria-label", label);
+    dailyStreak.title = label;
+  }
+
+  function dailyAvailabilityLabel(puzzle = dailyPuzzleForToday()) {
+    if (puzzle) {
+      if (dailyCompletion(puzzle.date)) return "COMPLETED";
+      return DAILY_DATE_OVERRIDE
+        ? formatDailyDate(puzzle.date, { long: false }).toUpperCase()
+        : "TODAY";
+    }
+    const today = activeDailyDateKey();
+    const first = DAILY_PUZZLES[0];
+    const last = DAILY_PUZZLES[DAILY_PUZZLES.length - 1];
+    if (today < DAILY_LAUNCH_DATE) return "COMING SOON";
+    if (first && today < first.date) return "COMING SOON";
+    if (!first || (last && today > last.date)) return "MORE SOON";
+    return "UNAVAILABLE";
+  }
+
+  function updateDailyQuotePrompt() {
+    if (!instruction || !dailyQuotePrompt) return;
+    const puzzle = dailyPuzzleForToday();
+    const dismissed = puzzle ? localStorage.getItem(`${DAILY_QUOTE_DISMISSED_PREFIX}${puzzle.date}`) === "1" : true;
+    const show = Boolean(puzzle && !dailyMode && !dailyCompletion(puzzle.date) && !dismissed && !makerTesting && !sharedPuzzleMode);
+    dailyQuotePrompt.hidden = !show;
+    instruction.classList.toggle("daily-prompt-active", show);
+    if (dailyQuoteMeta && puzzle) {
+      const reference = DAILY_DATE_OVERRIDE
+        ? formatDailyDate(puzzle.date, { long: false }).toUpperCase()
+        : "TODAY";
+      dailyQuoteMeta.textContent = `#${Number(puzzle.sequence) || ""} · ${reference}`;
+    }
+  }
+
+  function closeDailyInvite() {
+    if (dailyInviteModal) dailyInviteModal.hidden = true;
+  }
+
+  function configureDailyInvite(puzzle = dailyPuzzleForToday()) {
+    if (!dailyInviteModal) return false;
+    const first = DAILY_PUZZLES[0];
+    const last = DAILY_PUZZLES[DAILY_PUZZLES.length - 1];
+    if (puzzle) {
+      const complete = Boolean(dailyCompletion(puzzle.date));
+      if (dailyInviteText) dailyInviteText.textContent = complete
+        ? `Daily Boxxy #${Number(puzzle.sequence) || ""} for ${formatDailyDate(puzzle.date, { weekday: true, long: true })} is already complete.`
+        : `Daily Boxxy #${Number(puzzle.sequence) || ""} for ${formatDailyDate(puzzle.date, { weekday: true, long: true })} is ready.`;
+      if (dailyInviteStatus) dailyInviteStatus.textContent = complete ? "TODAY’S PUZZLE COMPLETED" : "RESETS AT 00:00 LOCAL TIME";
+      if (dailyInvitePlay) {
+        dailyInvitePlay.disabled = complete;
+        const label = dailyInvitePlay.querySelector("span");
+        if (label) label.textContent = complete ? "COMPLETED TODAY" : "PLAY TODAY’S PUZZLE";
+      }
+      return true;
+    }
+    const today = activeDailyDateKey();
+    let unavailableLabel = "NOT AVAILABLE TODAY";
+    if (today < DAILY_LAUNCH_DATE || (first && today < first.date)) {
+      if (dailyInviteText) dailyInviteText.textContent = "Daily Boxxy is coming soon.";
+      if (dailyInviteStatus) dailyInviteStatus.textContent = "A NEW PUZZLE EVERY DAY";
+      unavailableLabel = "COMING SOON";
+    } else if (!first || (last && today > last.date)) {
+      if (dailyInviteText) dailyInviteText.textContent = "The current Daily Boxxy schedule is complete. More puzzles will be added soon.";
+      if (dailyInviteStatus) dailyInviteStatus.textContent = "MORE DAILY PUZZLES COMING SOON";
+      unavailableLabel = "MORE COMING SOON";
+    } else {
+      if (dailyInviteText) dailyInviteText.textContent = "No Daily Boxxy is scheduled for today.";
+      if (dailyInviteStatus) dailyInviteStatus.textContent = "CHECK AGAIN TOMORROW";
+    }
+    if (dailyInvitePlay) {
+      dailyInvitePlay.disabled = true;
+      const label = dailyInvitePlay.querySelector("span");
+      if (label) label.textContent = unavailableLabel;
+    }
+    return false;
+  }
+
+  function showDailyInvite(force = false) {
+    if (!dailyInviteModal || sharedPuzzleMode || makerTesting || dailyMode) return;
+    const puzzle = dailyPuzzleForToday();
+    if (!force) {
+      if (!puzzle || dailyCompletion(puzzle.date)) return;
+      const key = `${DAILY_INVITE_SEEN_PREFIX}${puzzle.date}`;
+      if (localStorage.getItem(key) === "1") return;
+      try { localStorage.setItem(key, "1"); } catch (_) {}
+    }
+    configureDailyInvite(puzzle);
+    dailyInviteModal.hidden = false;
+    requestAnimationFrame(() => (puzzle ? dailyInvitePlay : dailyInviteClose)?.focus?.({ preventScroll: true }));
+  }
+
+  function visibleDailyPuzzles(referenceDateKey = activeDailyDateKey()) {
+    const reference = String(referenceDateKey || "");
+    return DAILY_PUZZLES
+      .filter(puzzle => String(puzzle.date) >= DAILY_LAUNCH_DATE && String(puzzle.date) <= reference)
+      .slice()
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function dailyMonthHeading(monthKey) {
+    const match = /^(\d{4})-(\d{2})$/.exec(String(monthKey || ""));
+    if (!match) return String(monthKey || "").toUpperCase();
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, 1, 12);
+    try {
+      return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(date).toUpperCase();
+    } catch (_) {
+      return String(monthKey || "").toUpperCase();
+    }
+  }
+
+  async function shareArchivedDailyResult(puzzle, result, button) {
+    const text = buildDailyShareText(puzzle, result);
+    if (!text) return;
+    const original = button?.textContent || "SHARE";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Daily Boxxy", text });
+        if (button) button.textContent = "SHARED";
+        window.setTimeout(() => { if (button) button.textContent = original; }, 1600);
+        return;
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (_) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try { copied = document.execCommand("copy"); } catch (_) {}
+      textarea.remove();
+    }
+    if (button) button.textContent = copied ? "COPIED" : "COPY FAILED";
+    window.setTimeout(() => { if (button) button.textContent = original; }, 1800);
+  }
+
+  function renderDailyArchive() {
+    if (!dailyArchiveMonths) return;
+    const puzzles = visibleDailyPuzzles();
+    const completions = readDailyCompletions();
+    const completedCount = puzzles.reduce((total, puzzle) => total + (completions[String(puzzle.date)] ? 1 : 0), 0);
+    if (dailyArchiveSummary) {
+      dailyArchiveSummary.textContent = `${completedCount} COMPLETED · ${puzzles.length} AVAILABLE`;
+    }
+    dailyArchiveMonths.innerHTML = "";
+
+    if (!puzzles.length) {
+      const empty = document.createElement("p");
+      empty.className = "daily-archive-empty";
+      empty.textContent = activeDailyDateKey() < DAILY_LAUNCH_DATE
+        ? `BOXXY Dailys begins on ${formatDailyDate(DAILY_LAUNCH_DATE, { long: true, year: true })}.`
+        : "No Daily Boxxy puzzles are available for this date yet.";
+      dailyArchiveMonths.appendChild(empty);
+      return;
+    }
+
+    const months = new Map();
+    puzzles.forEach(puzzle => {
+      const monthKey = String(puzzle.date).slice(0, 7);
+      if (!months.has(monthKey)) months.set(monthKey, []);
+      months.get(monthKey).push(puzzle);
+    });
+
+    months.forEach((monthPuzzles, monthKey) => {
+      const section = document.createElement("section");
+      section.className = "daily-archive-month";
+      const heading = document.createElement("div");
+      heading.className = "daily-archive-month-head";
+      const title = document.createElement("h3");
+      title.textContent = dailyMonthHeading(monthKey);
+      const progress = document.createElement("span");
+      const monthComplete = monthPuzzles.reduce((total, puzzle) => total + (completions[String(puzzle.date)] ? 1 : 0), 0);
+      progress.textContent = `${monthComplete} / ${monthPuzzles.length} COMPLETE`;
+      heading.append(title, progress);
+
+      const grid = document.createElement("div");
+      grid.className = "daily-archive-grid";
+      monthPuzzles.forEach(puzzle => {
+        const result = completions[String(puzzle.date)] || null;
+        const card = document.createElement("article");
+        card.className = "daily-archive-date-card";
+        if (result) card.classList.add("completed");
+        if (String(puzzle.date) === activeDailyDateKey()) card.classList.add("today");
+
+        const cardHead = document.createElement("div");
+        cardHead.className = "daily-archive-date-head";
+        const sequence = document.createElement("strong");
+        sequence.textContent = `DAILY #${Number(puzzle.sequence) || ""}`;
+        const date = document.createElement("span");
+        date.textContent = formatDailyDate(puzzle.date, { weekday: true, compact: true });
+        cardHead.append(sequence, date);
+
+        /* Use the exact same compact board renderer as the ordinary level-picker
+           thumbnails. Never expose the map of a genuinely future Daily puzzle;
+           this remains true even when the private dailyDate URL override is used. */
+        const previewAllowed = String(puzzle.date) <= activeDailyDateKey();
+        let preview = null;
+        if (previewAllowed) {
+          preview = document.createElement("div");
+          preview.className = "level-thumb-art daily-archive-date-art";
+          const previewCanvas = document.createElement("canvas");
+          previewCanvas.className = "level-thumb-canvas daily-archive-date-canvas";
+          previewCanvas.setAttribute("aria-hidden", "true");
+          preview.appendChild(previewCanvas);
+          drawLevelThumbnail(previewCanvas, puzzle);
+          card.classList.add("has-map-thumbnail");
+        }
+
+        const stats = document.createElement("div");
+        stats.className = "daily-archive-date-stats";
+        if (result) {
+          const movesStat = document.createElement("div");
+          movesStat.innerHTML = `<span>MOVES</span><strong>${Math.max(0, Number(result.moves) || 0)}</strong>`;
+          const timeStat = document.createElement("div");
+          timeStat.innerHTML = `<span>TIME</span><strong>${formatClockDuration(result.seconds)}</strong>`;
+          stats.append(movesStat, timeStat);
+        } else {
+          const gap = document.createElement("p");
+          gap.textContent = String(puzzle.date) === activeDailyDateKey() ? "TODAY’S PUZZLE" : "NOT YET COMPLETED";
+          stats.appendChild(gap);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "daily-archive-date-actions";
+        if (!result) actions.classList.add("single");
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "daily-archive-play";
+        play.textContent = result ? "PLAY AGAIN" : "PLAY";
+        play.addEventListener("click", () => {
+          closeDailyArchive();
+          loadDailyPuzzle(puzzle);
+        });
+        actions.appendChild(play);
+        if (result) {
+          const share = document.createElement("button");
+          share.type = "button";
+          share.className = "daily-archive-share";
+          share.textContent = "SHARE";
+          share.addEventListener("click", () => shareArchivedDailyResult(puzzle, result, share));
+          actions.prepend(share);
+        }
+
+        card.appendChild(cardHead);
+        if (preview) card.appendChild(preview);
+        card.append(stats, actions);
+        grid.appendChild(card);
+      });
+
+      section.append(heading, grid);
+      dailyArchiveMonths.appendChild(section);
+    });
+  }
+
+  function dailyCountdownTarget() {
+    const now = new Date();
+    if (localDateKey(now) < DAILY_LAUNCH_DATE) {
+      const launch = parseDateKey(DAILY_LAUNCH_DATE);
+      if (launch) launch.setHours(0, 0, 0, 0);
+      return launch;
+    }
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  }
+
+  function updateDailyArchiveCountdown() {
+    if (!dailyArchiveCountdown) return;
+    const now = new Date();
+    const target = dailyCountdownTarget();
+    const remaining = Math.max(0, Number(target?.getTime?.() || now.getTime()) - now.getTime());
+    const totalSeconds = Math.floor(remaining / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    dailyArchiveCountdown.textContent = days
+      ? `${days}D ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    if (dailyArchiveCountdownLabel) {
+      dailyArchiveCountdownLabel.textContent = localDateKey(now) < DAILY_LAUNCH_DATE ? "DAILYS BEGIN IN" : "NEXT DAILY IN";
+    }
+    if (dailyArchiveCountdownDate) {
+      const nextDateKey = localDateKey(target || now);
+      const viewing = DAILY_DATE_OVERRIDE
+        ? ` · VIEWING ${formatDailyDate(activeDailyDateKey(), { weekday: true, long: true, year: true }).toUpperCase()}`
+        : "";
+      dailyArchiveCountdownDate.textContent = `${formatDailyDate(nextDateKey, { weekday: true, long: true, year: true }).toUpperCase()}${viewing}`;
+    }
+  }
+
+  function openDailyArchive() {
+    if (!dailyArchiveModal) return;
+    closeDailyInvite();
+    closePackModal();
+    closeLevelPicker();
+    renderDailyArchive();
+    updateDailyArchiveCountdown();
+    window.clearInterval(dailyArchiveCountdownTimer);
+    dailyArchiveCountdownTimer = window.setInterval(updateDailyArchiveCountdown, 1000);
+    dailyArchiveModal.hidden = false;
+    requestAnimationFrame(() => dailyArchiveCloseBtn?.focus?.({ preventScroll: true }));
+  }
+
+  function closeDailyArchive() {
+    window.clearInterval(dailyArchiveCountdownTimer);
+    dailyArchiveCountdownTimer = 0;
+    if (dailyArchiveModal) dailyArchiveModal.hidden = true;
+  }
+
+  function millisecondsUntilNextLocalMidnight() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 80);
+    return Math.max(1000, next.getTime() - now.getTime());
+  }
+
+  function scheduleDailyMidnightRefresh() {
+    window.clearTimeout(dailyMidnightTimer);
+    if (DAILY_DATE_OVERRIDE) return;
+    dailyMidnightTimer = window.setTimeout(() => {
+      const realToday = localDateKey();
+      if (realToday >= DAILY_LAUNCH_DATE && realToday.slice(0, 7) !== String(window.BOXXY_DAILY_MONTH_KEY || "")) {
+        window.location.reload();
+        return;
+      }
+      const nextPuzzle = dailyPuzzleForToday();
+      updateDailyStreak();
+      buildLevelButtons();
+      updateDailyQuotePrompt();
+      if (dailyMode) {
+        if (nextPuzzle) loadDailyPuzzle(nextPuzzle);
+        else loadLevel(levelIndex);
+      } else {
+        showDailyInvite(false);
+      }
+      scheduleDailyMidnightRefresh();
+    }, millisecondsUntilNextLocalMidnight());
+  }
+
+  function updateCompletedPackStars() {
+    updateDailyStreak();
+    if (!completedPackStars) return;
+    completedPackStars.innerHTML = "";
+    const completedPacks = PACKS.filter(pack => packIsComplete(pack.id));
+    completedPackStars.hidden = completedPacks.length === 0;
+
+    completedPacks.forEach(pack => {
+      const button = document.createElement("button");
+      const rewardKind = packRewardKind(pack);
+      button.type = "button";
+      button.className = `completed-pack-star completed-pack-reward-${rewardKind}`;
+      button.style.setProperty("--pack-star-colour", packAccentColour(pack));
+      button.setAttribute("aria-label", `View congratulations for ${pack.displayName || pack.title}`);
+      button.title = `View congratulations for ${pack.displayName || pack.title}`;
+      button.innerHTML = packRewardSvg(pack);
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        showCollectionCongratulations(pack.id);
+      });
+      completedPackStars.appendChild(button);
+    });
+  }
+
+  function updateCollectionCompleteStar() {
+    updateCompletedPackStars();
+    if (!collectionCompleteStar) return;
+    const earned = collectionIsComplete() && !makerTesting && !sharedPuzzleMode;
+    const rewardKind = packRewardKind(activePack);
+    collectionCompleteStar.hidden = !earned;
+    collectionCompleteStar.setAttribute("aria-hidden", String(!earned));
+    collectionCompleteStar.dataset.rewardType = rewardKind;
+    collectionCompleteStar.innerHTML = packRewardSvg(activePack);
+    collectionCompleteStar.style.setProperty("--pack-star-colour", packAccentColour(activePack));
+    collectionCompleteStar.title = earned
+      ? `View the congratulations screen for ${activePack.displayName}`
+      : "";
+  }
+
+  function showCollectionCongratulations(packId = activePack.id) {
+    const pack = PACK_BY_ID.get(packId) || activePack;
+    if (!packIsComplete(pack.id) || !modal) return;
+
+    completionPackContext = pack;
+    completeMode = "final";
+    completeCard?.classList.add("final-complete");
+    if (completeKicker) completeKicker.textContent = "CONGRATULATIONS";
+    if (completeTitle) completeTitle.textContent = "WELL DONE";
+    if (completedPackHeading) completedPackHeading.textContent = String(pack.displayName || pack.title || "");
+    if (completeText) completeText.textContent = "";
+    showPackStarAward(pack);
+    renderPackCompletionStats(pack, true);
+
+    buildPackSelectors(pack.id);
+    if (finalPackPicker) finalPackPicker.hidden = false;
+    if (finalPackStatus) finalPackStatus.textContent = "";
+    configureFinalCompletionActions(pack);
+
+    closeLevelPicker();
+    showRandomCompletionSprite();
+    modal.hidden = false;
+    grandBurst(pack);
+    sfx.finish();
+  }
+
+  let levelPickerPack = activePack;
+
+  function openLevelPicker(pack = activePack) {
+    levelPickerPack = pack && Array.isArray(pack.levels) ? pack : activePack;
+    buildLevelButtons(levelPickerPack);
+    updateCollectionCompleteStar();
+    const browsingActivePack = levelPickerPack.id === activePack.id;
+    if (levelResetBtn) levelResetBtn.hidden = !browsingActivePack;
+    if (collectionCompleteStar && !browsingActivePack) collectionCompleteStar.hidden = true;
+    levelPicker.hidden = false;
+    requestAnimationFrame(() => levelButtons?.querySelector("button.current:not(:disabled), button:not(:disabled)")?.focus?.({ preventScroll: true }));
+  }
+
+  function closeLevelPicker() {
+    levelPicker.hidden = true;
+  }
+
+  function openPackModal() {
+    if (!packModal) return;
+    updatePackCollectionLabels(activePack);
+    closeLevelPicker();
+    buildPackSelectors();
+    packModal.hidden = false;
+    packCloseBtn?.focus({ preventScroll: true });
+  }
+
+  function closePackModal() {
+    if (packModal) packModal.hidden = true;
+  }
+
+  function createDailyPackButton() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "pack-option pack-green daily-pack-option locked demo-locked-pack";
+    button.disabled = true;
+    button.setAttribute("aria-disabled", "true");
+    const art = document.createElement("span");
+    art.className = "final-pack-art daily-pack-art";
+    const calendar = document.createElement("i");
+    calendar.className = "daily-pack-calendar";
+    calendar.setAttribute("aria-hidden", "true");
+    art.appendChild(calendar);
+    const name = document.createElement("span");
+    name.className = "final-pack-name";
+    name.append(document.createTextNode("BOXXY DAILYS"));
+    const meta = document.createElement("small");
+    meta.textContent = "LOCKED IN DEMO";
+    const lockText = document.createElement("em");
+    lockText.className = "pack-lock-label";
+    lockText.textContent = "VISIT BOXXY.IO TO UNLOCK";
+    name.append(meta, lockText);
+    button.append(art, name);
+    button.title = "Play BOXXY Dailys free at boxxy.io";
+    return button;
+  }
+
+  function createPackButton(pack, index, compact = false) {
+    const button = document.createElement("button");
+    const isLocked = packIsLocked(pack);
+    button.type = "button";
+    button.className = `${compact ? "final-pack-option" : "pack-option"} pack-${pack.accent || "black"}`;
+    button.dataset.packId = pack.id;
+    if (!compact && pack.id === activePack.id) button.classList.add("active");
+    if (isLocked) {
+      button.classList.add("locked");
+      button.disabled = true;
+      button.setAttribute("aria-disabled", "true");
+    }
+
+    const art = document.createElement("span");
+    art.className = "final-pack-art";
+    art.setAttribute("aria-hidden", "true");
+    const number = document.createElement("b");
+    number.textContent = String(index + 1).padStart(2, "0");
+    const artwork = packArtwork(pack);
+    if (artwork?.desktop) {
+      art.classList.add("image-art");
+      const picture = document.createElement("picture");
+      const source = document.createElement("source");
+      source.media = "(max-width: 620px)";
+      source.srcset = artwork.mobile || artwork.desktop;
+      const image = document.createElement("img");
+      image.src = artwork.desktop;
+      image.alt = artwork.alt || "";
+      image.loading = "lazy";
+      image.decoding = "async";
+      picture.append(source, image);
+      number.className = "pack-no";
+      art.append(picture, number);
+    } else {
+      const shape = document.createElement("i");
+      art.append(shape, number);
+    }
+
+    let desktopMedal = null;
+    let mobileMedal = null;
+    if (!compact && packIsComplete(pack.id)) {
+      button.classList.add("has-pack-medal");
+      const rewardKind = packRewardKind(pack);
+      desktopMedal = document.createElement("span");
+      desktopMedal.className = `pack-selector-medal pack-selector-medal-desktop pack-selector-medal-${rewardKind}`;
+      desktopMedal.setAttribute("aria-hidden", "true");
+      desktopMedal.style.setProperty("--pack-star-colour", packAccentColour(pack));
+      desktopMedal.innerHTML = packRewardSvg(pack);
+      art.appendChild(desktopMedal);
+
+      mobileMedal = document.createElement("span");
+      mobileMedal.className = `pack-selector-medal pack-selector-medal-mobile pack-selector-medal-${rewardKind}`;
+      mobileMedal.setAttribute("aria-hidden", "true");
+      mobileMedal.style.setProperty("--pack-star-colour", packAccentColour(pack));
+      mobileMedal.innerHTML = packRewardSvg(pack);
+    }
+
+    const name = document.createElement("span");
+    name.className = "final-pack-name";
+    name.append(document.createTextNode(pack.title));
+    const meta = document.createElement("small");
+    meta.textContent = `${pack.levels.length} LEVELS · ${String(pack.author || "").toUpperCase()}`;
+    name.appendChild(meta);
+    if (mobileMedal) name.appendChild(mobileMedal);
+    if (isLocked) {
+      const lockText = document.createElement("em");
+      lockText.className = "pack-lock-label";
+      lockText.textContent = "VISIT BOXXY.IO TO UNLOCK";
+      name.appendChild(lockText);
+    }
+    button.append(art, name);
+    button.title = isLocked
+      ? "Visit boxxy.io to unlock this pack."
+      : (pack.description || pack.displayName || pack.title);
+    button.addEventListener("click", () => openPackLevelPicker(pack.id));
+    return button;
+  }
+
+  function buildPackSelectors(excludePackId = activePack.id) {
+    if (packGrid) {
+      packGrid.innerHTML = "";
+      packGrid.appendChild(createDailyPackButton());
+      PACKS.forEach((pack, index) => packGrid.appendChild(createPackButton(pack, index, false)));
+    }
+    if (finalPackGrid) {
+      finalPackGrid.innerHTML = "";
+      const alternatives = PACKS
+        .map((pack, index) => ({ pack, index }))
+        .filter(entry => entry.pack.id !== excludePackId);
+      alternatives.slice(0, 4).forEach(({ pack, index }) => {
+        finalPackGrid.appendChild(createPackButton(pack, index, true));
+      });
+      if (finalPackMoreBtn) finalPackMoreBtn.hidden = PACKS.length <= 4;
+    }
+  }
+
+  function openPackLevelPicker(packId) {
+    const pack = PACK_BY_ID.get(packId);
+    if (!pack || packIsLocked(pack)) return;
+    closePackModal();
+    if (modal && !modal.hidden) closeCompleteModal();
+    openLevelPicker(pack);
+  }
+
+  function activatePackLevel(packId, chosenLevelIndex) {
+    const nextPack = PACK_BY_ID.get(packId);
+    if (!nextPack || !Array.isArray(nextPack.levels) || !nextPack.levels.length || packIsLocked(nextPack)) return;
+    const snapshot = readPackLevelProgress(nextPack);
+    const chosen = Math.max(0, Math.min(nextPack.levels.length - 1, Number(chosenLevelIndex) || 0));
+    if (window.BOXXY_DEMO?.enabled && nextPack.id === PRIMARY_PACK_ID && chosen >= window.BOXXY_DEMO.playableLevels) return;
+    if (chosen > snapshot.highestUnlocked) return;
+
+    if (nextPack.id !== activePack.id) {
+      captureBoxxyAnalytics("pack_selected", {
+        from_pack_id: String(activePack?.id || ""),
+        from_pack_name: String(activePack?.displayName || activePack?.title || ""),
+        from_level_number: Number(levelIndex) + 1,
+        to_pack_id: String(nextPack.id || ""),
+        to_pack_name: String(nextPack.displayName || nextPack.title || ""),
+        to_level_count: Number(nextPack.levels.length || 0)
+      });
+      localStorage.setItem(currentLevelStorageKey(), String(levelIndex));
+      activePack = nextPack;
+      LEVELS = nextPack.levels;
+      localStorage.setItem(ACTIVE_PACK_STORAGE_KEY, activePack.id);
+      levelIndex = storedLevelIndexForPack(activePack);
+      completedLevels = new Set();
+      assistedLevels = new Set();
+      highestUnlockedLevel = 0;
+      loadLevelProgress();
+      buildPackSelectors();
+    }
+
+    levelPickerPack = activePack;
+    closePackModal();
+    closeLevelPicker();
+    if (modal) modal.hidden = true;
+    restoreStandardCompletionActions();
+    loadLevel(chosen);
+  }
+
+  function switchPack(packId) {
+    const nextPack = PACK_BY_ID.get(packId);
+    if (!nextPack || !Array.isArray(nextPack.levels) || !nextPack.levels.length) return;
+    if (packIsLocked(nextPack)) {
+      if (finalPackStatus) finalPackStatus.textContent = "Complete BOXXY Original Puzzle Pack or Microban Series to unlock the additional level packs.";
+      return;
+    }
+    if (nextPack.id === activePack.id) {
+      closePackModal();
+      if (modal) modal.hidden = true;
+      if (dailyMode) loadLevel(levelIndex);
+      return;
+    }
+
+    captureBoxxyAnalytics("pack_selected", {
+      from_pack_id: String(activePack?.id || ""),
+      from_pack_name: String(activePack?.displayName || activePack?.title || ""),
+      from_level_number: Number(levelIndex) + 1,
+      to_pack_id: String(nextPack.id || ""),
+      to_pack_name: String(nextPack.displayName || nextPack.title || ""),
+      to_level_count: Number(nextPack.levels.length || 0)
+    });
+
+    localStorage.setItem(currentLevelStorageKey(), String(levelIndex));
+    activePack = nextPack;
+    LEVELS = nextPack.levels;
+    localStorage.setItem(ACTIVE_PACK_STORAGE_KEY, activePack.id);
+    levelIndex = storedLevelIndexForPack(activePack);
+    completedLevels = new Set();
+    highestUnlockedLevel = 0;
+    loadLevelProgress();
+    buildLevelButtons();
+    closePackModal();
+    closeLevelPicker();
+    if (modal) modal.hidden = true;
+    restoreStandardCompletionActions();
+    buildPackSelectors();
+    loadLevel(levelIndex);
+  }
+
+
+  function openResetConfirm() {
+    if (!resetConfirmModal) return;
+    updatePackCollectionLabels(activePack);
+    resetConfirmModal.hidden = false;
+  }
+
+  function closeResetConfirm() {
+    if (!resetConfirmModal) return;
+    resetConfirmModal.hidden = true;
+  }
+
+  function resetLevelProgress() {
+    completedLevels = new Set();
+    assistedLevels = new Set();
+    highestUnlockedLevel = 0;
+    saveLevelProgress();
+    try { localStorage.removeItem(packCompletionStatsKeyFor(activePack.id)); } catch (_) {}
+    LEVELS.forEach((level) => {
+      localStorage.removeItem(currentBestStorageKey(level));
+      localStorage.removeItem(packStorageKey(`position-${LEVELS.indexOf(level)}`));
+      if (activePack.id === "microban") localStorage.removeItem(`push-bauhaus-v22-best-${level.sourceNumber}`);
+    });
+    levelIndex = 0;
+    refreshLevelButtons();
+    closeLevelPicker();
+    loadLevel(0);
+  }
+
+  function progressionCurrentLevelIndex(snapshot, levelCount) {
+    if (!snapshot || !Number.isInteger(levelCount) || levelCount <= 0) return -1;
+    const highestAccessible = Math.min(levelCount - 1, Math.max(0, Number(snapshot.highestUnlocked) || 0));
+    for (let index = highestAccessible; index >= 0; index--) {
+      if (!snapshot.completed.has(index)) return index;
+    }
+    return -1;
+  }
+
+  function thumbnailCompletionStats(pack, level, storedRecord) {
+    const officialBestMoves = bestMovesForPack(pack, level);
+    if (storedRecord && typeof storedRecord === "object") {
+      const recordedMoves = Number(storedRecord.moves);
+      if (officialBestMoves == null || (Number.isFinite(recordedMoves) && recordedMoves === officialBestMoves)) {
+        return storedRecord;
+      }
+    }
+    return officialBestMoves != null ? { moves: officialBestMoves } : null;
+  }
+
+  function refreshLevelButtons() {
+    const pickerPack = PACK_BY_ID.get(levelButtons?.dataset?.packId) || levelPickerPack || activePack;
+    const snapshot = pickerPack.id === activePack.id
+      ? { completed: completedLevels, assisted: assistedLevels, currentIndex: levelIndex, highestUnlocked: highestUnlockedLevel }
+      : readPackLevelProgress(pickerPack);
+    const completionStats = readPackCompletionStats(pickerPack.id).levels || {};
+    const progressionCurrentIndex = progressionCurrentLevelIndex(snapshot, pickerPack.levels.length);
+    const todayPuzzle = dailyPuzzleForToday();
+    const dailyButton = levelButtons?.querySelector?.("[data-daily-level]");
+    if (dailyButton) {
+      const available = Boolean(todayPuzzle);
+      const complete = Boolean(todayPuzzle && dailyCompletion(todayPuzzle.date));
+      const status = dailyButton.querySelector("span");
+      dailyButton.classList.toggle("current", dailyMode && pickerPack.id === activePack.id);
+      dailyButton.classList.toggle("completed", complete && !(dailyMode && pickerPack.id === activePack.id));
+      dailyButton.disabled = !available;
+      dailyButton.setAttribute("aria-disabled", String(!available));
+      dailyButton.title = available
+        ? `Daily Boxxy #${Number(todayPuzzle.sequence) || ""} — ${formatDailyDate(todayPuzzle.date, { weekday: true, long: true })}`
+        : dailyAvailabilityLabel(null);
+      if (status) status.textContent = dailyAvailabilityLabel(todayPuzzle);
+    }
+
+    [...levelButtons.querySelectorAll("button[data-level-index]")].forEach(button => {
+      const index = Number(button.dataset.levelIndex);
+      const isCurrent = index === progressionCurrentIndex;
+      const isCompleted = snapshot.completed.has(index);
+      const isAssisted = snapshot.assisted.has(index);
+      const isDemoLocked = Boolean(window.BOXXY_DEMO?.enabled && pickerPack.id === PRIMARY_PACK_ID && index >= window.BOXXY_DEMO.playableLevels);
+      const isLocked = isDemoLocked || index > snapshot.highestUnlocked;
+      button.classList.toggle("current", isCurrent);
+      button.classList.toggle("completed", isCompleted && !isCurrent && !isAssisted);
+      button.classList.toggle("assisted", isAssisted && !isCurrent);
+      button.classList.toggle("locked", isLocked);
+      button.disabled = isLocked;
+      button.setAttribute("aria-disabled", String(isLocked));
+      button.title = isLocked
+        ? (isDemoLocked ? "Available in the full game at boxxy.io" : `Complete level ${index} to unlock level ${index + 1}`)
+        : `${pickerPack.displayName}: ${index + 1}. ${pickerPack.levels[index].name}`;
+      const storedStats = thumbnailCompletionStats(
+        pickerPack,
+        pickerPack.levels[index],
+        completionStats[String(index)] || null
+      );
+      const liveStats = isCurrent && index === levelIndex && pickerPack.id === activePack.id && !dailyMode && !isCompleted
+        ? { moves, seconds: elapsedLevelSeconds() }
+        : null;
+      renderLevelPickerButton(button, pickerPack, pickerPack.levels[index], index, {
+        current: isCurrent,
+        completed: isCompleted,
+        assisted: isAssisted,
+        locked: isLocked,
+        stats: storedStats,
+        liveStats
+      });
+    });
+    updateCollectionCompleteStar();
+    updateDailyQuotePrompt();
+  }
+
+  const splashStartedAt = performance.now();
+  const splashProgressBar = document.getElementById("splashProgressBar");
+  const splashProgressText = document.getElementById("splashProgressText");
+  let splashDismissed = false;
+
+  function setSplashProgress(percent, label) {
+    const value = Math.max(0, Math.min(100, Number(percent) || 0));
+    if (splashProgressBar) splashProgressBar.style.transform = `scaleX(${value / 100})`;
+    if (splashProgressText && label) splashProgressText.textContent = label;
+  }
+
+  function hideSplashScreen() {
+    if (!splashScreen || splashDismissed) return;
+    splashDismissed = true;
+    setSplashProgress(100, "READY");
+    splashScreen.setAttribute("aria-hidden", "true");
+    splashScreen.classList.add("hide");
+    window.setTimeout(() => { splashScreen.hidden = true; }, 700);
+  }
+
+  function waitForImage(image) {
+    if (!image) return Promise.resolve();
+    return new Promise(resolve => {
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        image.removeEventListener("load", done);
+        image.removeEventListener("error", done);
+        const decoded = image.complete && image.naturalWidth > 0 && typeof image.decode === "function"
+          ? image.decode().catch(() => {})
+          : Promise.resolve();
+        decoded.finally(resolve);
+      };
+      image.addEventListener("load", done, { once: true });
+      image.addEventListener("error", done, { once: true });
+      if (image.complete) done();
+    });
+  }
+
+  const boardAssetLoads = new Map();
+  const boardAssetResults = new Map();
+
+  function defaultBoxAssetPath() {
+    const path = "assets/board/boxes/box-default-yellow.png";
+    return GOAL_COLOURS?.versionedBoardAssetPath?.(path)
+      || `${path}?v=${encodeURIComponent(GOAL_COLOURS?.BOARD_ASSET_REVISION || "226")}`;
+  }
+
+  function boardAssetPath(type, colour = "red") {
+    if (type === "box" && colour === "default-yellow") return defaultBoxAssetPath();
+    return GOAL_COLOURS?.spritePath?.(type, colour)
+      || `assets/board/${type === "goal" ? "goals/goal" : "boxes/box"}-${colour}.png?v=226`;
+  }
+
+  function boardAssetRetryUrl(src, attempt) {
+    const separator = String(src).includes("?") ? "&" : "?";
+    return `${src}${separator}retry=${attempt}-${Date.now()}`;
+  }
+
+  function loadBoardImageOnce(src, timeoutMs = 5000) {
+    return new Promise(resolve => {
+      const image = new Image();
+      let settled = false;
+      let timer = 0;
+
+      const finish = async success => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        image.onload = null;
+        image.onerror = null;
+
+        let decoded = Boolean(success && image.naturalWidth > 0);
+        if (decoded && typeof image.decode === "function") {
+          try { await image.decode(); }
+          catch (_) { decoded = false; }
+        }
+        resolve({ ok: decoded, url: src });
+      };
+
+      image.decoding = "async";
+      image.onload = () => finish(true);
+      image.onerror = () => finish(false);
+      timer = window.setTimeout(() => finish(false), timeoutMs);
+      image.src = src;
+      if (image.complete) queueMicrotask(() => finish(image.naturalWidth > 0));
+    });
+  }
+
+  function ensureBoardAsset(src) {
+    const canonical = String(src || "");
+    if (!canonical) return Promise.resolve({ ok: false, url: canonical });
+    if (boardAssetLoads.has(canonical)) return boardAssetLoads.get(canonical);
+
+    const promise = (async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const requestUrl = attempt === 0 ? canonical : boardAssetRetryUrl(canonical, attempt);
+        const result = await loadBoardImageOnce(requestUrl);
+        if (result.ok) {
+          const success = { ok: true, url: requestUrl };
+          boardAssetResults.set(canonical, success);
+          return success;
+        }
+      }
+      const failure = { ok: false, url: canonical };
+      boardAssetResults.set(canonical, failure);
+      return failure;
+    })();
+
+    boardAssetLoads.set(canonical, promise);
+    return promise;
+  }
+
+  function boardAssetFallback(type, colour = "red") {
+    const normalised = colour === "default-yellow"
+      ? "yellow"
+      : (GOAL_COLOURS?.normalise?.(colour) || "red");
+    const hex = normalised === "yellow"
+      ? "#f2c121"
+      : (GOAL_COLOURS?.PALETTE?.[normalised]?.hex || "#ec2826");
+
+    if (type === "goal") {
+      return `radial-gradient(ellipse at center, ${hex} 0 34%, #fff 35% 42%, rgba(20,20,20,.82) 43% 47%, transparent 48%)`;
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 74"><rect x="5" y="4" width="90" height="65" rx="5" fill="${hex}" stroke="#211b14" stroke-width="5"/><path d="M10 10 90 63M90 10 10 63" stroke="#211b14" stroke-width="7" opacity=".72"/><path d="M9 9h82v12H9z" fill="#fff" opacity=".18"/></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  function applyBoardArtwork(element, type, colour = "red") {
+    if (!element) return;
+    const canonical = boardAssetPath(type, colour);
+    const token = `${type}:${colour}:${canonical}`;
+    const paint = result => {
+      if (element.dataset.boardAssetToken !== token) return;
+      element.style.backgroundImage = result.ok
+        ? `url("${result.url}")`
+        : boardAssetFallback(type, colour);
+      element.dataset.boardAssetReady = "true";
+      element.dataset.boardAssetFallback = result.ok ? "false" : "true";
+    };
+
+    element.dataset.boardAssetToken = token;
+    element.dataset.boardAssetReady = "false";
+    element.style.backgroundImage = boardAssetFallback(type, colour);
+
+    const known = boardAssetResults.get(canonical);
+    if (known) paint(known);
+    else ensureBoardAsset(canonical).then(paint);
+  }
+
+  function refreshBoardArtwork() {
+    goalLayer?.querySelectorAll?.(".goal").forEach(goal => {
+      applyBoardArtwork(
+        goal.querySelector(".board-art-goal"),
+        "goal",
+        goal.dataset.goalColour || "red"
+      );
+    });
+    pieceLayer?.querySelectorAll?.(".piece.box").forEach(box => {
+      const colour = box.classList.contains("on-goal")
+        ? (box.dataset.goalColour || "red")
+        : "default-yellow";
+      applyBoardArtwork(box.querySelector(".board-art-box"), "box", colour);
+    });
+  }
+
+  function currentBoardAssetPaths() {
+    const paths = new Set([defaultBoxAssetPath()]);
+    for (const goal of goals) {
+      const colour = GOAL_COLOURS?.normalise?.(goal.colour) || "red";
+      paths.add(boardAssetPath("goal", colour));
+      paths.add(boardAssetPath("box", colour));
+    }
+    return [...paths];
+  }
+
+  function waitForFirstBoard() {
+    return new Promise(resolve => {
+      const started = performance.now();
+      let stableFrames = 0;
+      let lastSize = "";
+      const inspect = () => {
+        const rect = board?.getBoundingClientRect?.();
+        const playerImage = pieceLayer?.querySelector?.(".player img");
+        const expectedWalls = walls?.size || 0;
+        const expectedGoals = goals?.length || 0;
+        const expectedBoxes = boxes?.length || 0;
+        const boardPopulated = Boolean(
+          rect && rect.width > 24 && rect.height > 24 &&
+          wallLayer?.children.length === expectedWalls &&
+          goalLayer?.children.length === expectedGoals &&
+          pieceLayer?.querySelectorAll?.(".box").length === expectedBoxes &&
+          playerImage
+        );
+        const boardArtwork = [
+          ...(goalLayer?.querySelectorAll?.(".board-art-goal") || []),
+          ...(pieceLayer?.querySelectorAll?.(".board-art-box") || [])
+        ];
+        const boardArtworkReady = Boolean(
+          boardArtwork.length === expectedGoals + expectedBoxes
+          && boardArtwork.every(art => art.dataset.boardAssetReady === "true")
+        );
+        const playerVisible = Boolean(playerImage?.complete && playerImage.naturalWidth > 0);
+        const fullyReady = Boolean(
+          boardPopulated
+          && boardArtworkReady
+          && playerVisible
+          && playerImage.dataset.characterReady === "true"
+        );
+        const size = rect ? `${Math.round(rect.width)}x${Math.round(rect.height)}` : "";
+        stableFrames = fullyReady && size === lastSize ? stableFrames + 1 : 0;
+        lastSize = size;
+        if (stableFrames >= 2) {
+          waitForImage(playerImage).finally(resolve);
+          return;
+        }
+        const elapsed = performance.now() - started;
+        if (elapsed > 20000 && boardPopulated && boardArtworkReady && playerVisible) {
+          waitForImage(playerImage).finally(resolve);
+          return;
+        }
+        if (elapsed > 30000) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(inspect);
+      };
+      requestAnimationFrame(inspect);
+    });
+  }
+
+  async function completeStartupSplash() {
+    if (!splashScreen || splashDismissed) return;
+    setSplashProgress(16, "LOADING BOXXY…");
+    const splashImage = splashScreen.querySelector("img");
+    await waitForImage(splashImage);
+    if (splashImage?.naturalWidth > 0) splashScreen.classList.add("logo-ready");
+    setSplashProgress(28, "PREPARING PUZZLE…");
+    await Promise.all(currentBoardAssetPaths().map(ensureBoardAsset));
+    refreshBoardArtwork();
+    setSplashProgress(58, "LOADING CHARACTER…");
+    await Promise.resolve(window.CharacterStyler?.ready);
+    setSplashProgress(82, "BUILDING BOARD…");
+    await waitForFirstBoard();
+    setSplashProgress(96, "FINALISING…");
+    const remaining = Math.max(0, 1500 - (performance.now() - splashStartedAt));
+    if (remaining) await new Promise(resolve => window.setTimeout(resolve, remaining));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    hideSplashScreen();
+
+    const warmCharacter = () => window.CharacterStyler?.warm?.();
+    if ("requestIdleCallback" in window) window.requestIdleCallback(warmCharacter, { timeout: 2500 });
+    else window.setTimeout(warmCharacter, 700);
+  }
+
+
+  const key = (x, y) => `${x},${y}`;
+  const copyBoxes = list => list.map(box => ({ ...box }));
+  const posStyle = (x, y, z) => `--x:${x};--y:${y};--z:${z}`;
+  const depth = (y, kind) => 1000 + y * 100 + ({ goal: 0, wall: 15, box: 35, player: 60 }[kind] || 0);
+
+
+  const BACKGROUND_PALETTE = ["#e5392f", "#f2c121", "#2457a6", "#151515", "#f47a20", "#00a6b2", "#2f9e44", "#8e44ad", "#ff7f50", "#16a085"];
+  const BACKGROUND_SOLIDS = ["#e5392f", "#f2c121", "#2457a6", "#151515", "#f47a20", "#00a6b2", "#2f9e44", "#8e44ad", "#ff7f50", "#16a085"];
+  const backgroundSessionSeed = Math.floor(Math.random() * 0x7fffffff);
+  let currentTheme = "bauhaus";
+  const THOUGHT_GRUNTS = [
+    "Hmm.", "Hmph.", "Hurrumph.", "Ugh.", "Oof.", "Right.", "Aha.", "Nope.",
+    "Steady.", "Well then.", "Oh, come on.", "Sigh.", "Mmm.", "Honestly.", "Typical.", "Here we go."
+  ];
+  const THOUGHT_BOX_ADJECTIVES = [
+    "smug", "suspicious", "unreasonably confident", "heavier than it looks", "quietly plotting", "far too pleased with itself",
+    "in the wrong place on purpose", "definitely hiding something", "oddly judgmental", "built like a small shed", "not fooling anyone", "asking for trouble"
+  ];
+  const THOUGHT_BOX_NAMES = [
+    "box", "crate", "yellow lump", "wooden menace", "square troublemaker", "portable wall", "obstacle with corners", "freight-shaped problem"
+  ];
+  const THOUGHT_POSITIONS = [
+    "left-hand", "right-hand", "middle", "far", "nearest", "awkward", "lonely", "corner", "cheeky little", "stubborn"
+  ];
+  const THOUGHT_PLANS = [
+    "clear a lane", "keep the middle open", "work from the outside", "make some breathing room", "save that corner",
+    "leave myself an exit", "move the awkward one", "pretend I planned this", "try the boring move", "make the wall useful",
+    "avoid inventing a dead end", "think backwards for a moment", "give that crate some room", "stop pushing everything I see"
+  ];
+  const THOUGHT_SMALL_ACTIONS = [
+    "one careful shove", "a tiny detour", "a deeply professional pause", "one less-than-heroic push", "a tactical cup of tea",
+    "a quick rethink", "a suspiciously elegant move", "a modest amount of genius", "a completely deliberate mistake", "one sensible decision"
+  ];
+  const THOUGHT_REWARDS = [
+    "ice cream", "tea and a biscuit", "a sit down", "something cold", "a chair with excellent lumbar support", "five minutes of doing absolutely nothing",
+    "a trolley", "a medal made of cardboard", "a quiet room", "lunch", "a very large pudding", "an early finish"
+  ];
+  const THOUGHT_PONDERINGS = [
+    "clouds ever get tired of drifting", "doors mind being slammed", "pigeons have favourite pavements", "the moon knows it is being watched",
+    "socks disappear on purpose", "tea tastes better after manual labour", "chairs appreciate being chosen", "the floor remembers every footstep",
+    "boxes dream of being cupboards", "someone has already invented a quieter crate", "ice cream counts as strategy", "a forklift would fit through that door",
+    "the person who packed these is nearby", "geometry enjoys showing off", "walls feel smug when they win", "there is a tiny audience somewhere"
+  ];
+  const THOUGHT_JOBS = [
+    "advanced box diplomacy", "applied shoving", "warehouse philosophy", "spatial negotiations", "crate psychology", "professional corner avoidance",
+    "tactical furniture movement", "four-sided problem solving", "manual logistics", "competitive tidying"
+  ];
+  const THOUGHT_OBSERVATIONS = [
+    "This room has opinions.", "The floor plan is being cheeky.", "That wall knows exactly what it is doing.", "The silence is becoming sarcastic.",
+    "Everything is square except the plan.", "The targets look far too innocent.", "Someone has arranged this with a straight face.", "The corners are conspiring again.",
+    "This would be easier if boxes could apologise.", "The room is pretending to be simple.", "I can hear the geometry laughing.", "Nothing here has wheels. Of course."
+  ];
+  const THOUGHT_SELF_TALK = [
+    "I am absolutely charging overtime.", "I could be playing chess.", "My back will file a complaint later.", "I knew I should have stretched.",
+    "Nobody needs to know how long this took.", "I will pretend that was the plan.", "This counts as exercise.", "Future me can explain this.",
+    "Present me remains unconvinced.", "I have made worse decisions near heavier furniture.", "I am putting this on my CV.", "The boxes can buy lunch."
+  ];
+  const KONAMI_SEQUENCE = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "a", "b", "Enter"];
+  const KONAMI_SHOWCASE_LAYOUT = Object.freeze([]);
+  const KONAMI_SHOWCASE_SOLUTION = "";
+  const KONAMI_SHOWCASE_STEP_MS = 220;
+  const KONAMI_SHOWCASE_MUSIC = "";
+
+
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function refreshBackgroundDecor(animate = true) {
+    if (!bgDecor) return;
+    clearTimeout(backgroundFadeTimer);
+    const rebuild = () => {
+      backgroundBuildNonce += 1;
+      buildBackgroundDecor();
+      backgroundDecorBuilt = true;
+    };
+    if (!animate || !backgroundDecorBuilt) {
+      bgDecor.classList.remove("fading");
+      rebuild();
+      return;
+    }
+    bgDecor.classList.add("fading");
+    backgroundFadeTimer = setTimeout(() => {
+      rebuild();
+      requestAnimationFrame(() => bgDecor.classList.remove("fading"));
+    }, 190);
+  }
+
+  function buildBackgroundDecor() {
+    if (!bgDecor) return;
+    const rand = mulberry32(backgroundSessionSeed + (levelIndex + 1) * 9973 + backgroundBuildNonce * 7919 + width * 131 + height * 17);
+    bgDecor.innerHTML = "";
+    const palette = ["#151515", "#e5392f", "#f2c121", "#2457a6"];
+    const pick = () => palette[Math.floor(rand() * palette.length)];
+
+    function addShape({ type, x, y, w, h, color, rotate = 0, opacity = 0.82 }) {
+      const el = document.createElement("div");
+      const motionClass = ["konami-a", "konami-b", "konami-c"][Math.floor(rand() * 3)];
+      el.className = `bg-shape static ${motionClass} ${type}`;
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      el.style.width = `${w}px`;
+      el.style.height = `${h}px`;
+      el.style.setProperty("--shape-color", color);
+      el.style.setProperty("--shape-opacity", opacity.toFixed(2));
+      el.style.setProperty("--kx", `${Math.round((-22 + rand() * 44))}px`);
+      el.style.setProperty("--ky", `${Math.round((-16 + rand() * 32))}px`);
+      el.style.setProperty("--kr", `${(-5 + rand() * 10).toFixed(2)}deg`);
+      el.style.setProperty("--kdur", `${(6.7 + rand() * 5.3).toFixed(1)}s`);
+      el.style.setProperty("--kdelay", `${(rand() * 1.8).toFixed(1)}s`);
+      if (type !== "shape-ring" && !type.includes("stripes") && type !== "shape-dots" && type !== "shape-steps") {
+        el.style.background = color;
+      }
+      if (type === "shape-ring") {
+        el.style.color = color;
+        el.style.borderWidth = `${Math.round(8 + rand() * 4)}px`;
+      }
+      if (rotate) el.style.transform = `rotate(${rotate}deg)`;
+      bgDecor.appendChild(el);
+    }
+
+    const layouts = [
+      [
+        ["shape-quarter", 4, 5, 108, 108, 0],
+        ["shape-rect", 28, 8, 184, 34, 0],
+        ["shape-semi-bottom", 51, 6, 88, 88, 0],
+        ["shape-ring", 80, 8, 96, 96, 0],
+        ["shape-triangle", 89, 28, 82, 74, -10],
+        ["shape-semi-right", 4, 57, 94, 94, 0],
+        ["shape-circle", 55, 84, 72, 72, 0],
+        ["shape-pill", 35, 84, 108, 22, 16],
+        ["shape-dots", 14, 80, 76, 76, 0],
+        ["shape-rect", 71, 79, 112, 40, -10]
+      ],
+      [
+        ["shape-ring", 6, 8, 100, 100, 0],
+        ["shape-rect", 28, 10, 118, 36, -8],
+        ["shape-stripes-thin", 61, 7, 68, 130, 0],
+        ["shape-quarter", 85, 4, 106, 106, 0],
+        ["shape-dots", 10, 77, 82, 82, 0],
+        ["shape-semi-left", 75, 75, 92, 92, 0],
+        ["shape-triangle", 36, 81, 82, 74, 8],
+        ["shape-pill", 57, 58, 110, 22, -14],
+        ["shape-circle", 18, 21, 62, 62, 0],
+        ["shape-rect", 88, 46, 84, 30, 0]
+      ],
+      [
+        ["shape-semi-top", 11, 7, 88, 88, 0],
+        ["shape-pill", 38, 8, 170, 28, 0],
+        ["shape-ring", 74, 9, 96, 96, 0],
+        ["shape-quarter", 87, 31, 98, 98, 0],
+        ["shape-rect", 6, 72, 120, 40, 12],
+        ["shape-circle", 49, 84, 72, 72, 0],
+        ["shape-semi-right", 73, 78, 92, 92, 0],
+        ["shape-dots", 22, 41, 76, 76, 0],
+        ["shape-pill", 34, 18, 106, 22, 0],
+        ["shape-triangle", 84, 59, 72, 64, -6]
+      ],
+      [
+        ["shape-quarter", 6, 6, 104, 104, 0],
+        ["shape-circle", 24, 11, 62, 62, 0],
+        ["shape-rect", 46, 9, 176, 32, 0],
+        ["shape-ring", 82, 9, 92, 92, 0],
+        ["shape-rect", 89, 31, 70, 28, 0],
+        ["shape-semi-right", 5, 47, 92, 92, 0],
+        ["shape-pill", 18, 79, 100, 22, 12],
+        ["shape-triangle", 42, 79, 84, 72, 0],
+        ["shape-circle", 71, 82, 66, 66, 0],
+        ["shape-semi-left", 83, 72, 86, 86, 0]
+      ]
+    ];
+
+    const layout = layouts[Math.floor(rand() * layouts.length)];
+    layout.forEach(([type, x, y, w, h, rot], idx) => {
+      const color = pick();
+      const jx = x + (-2 + rand() * 4);
+      const jy = y + (-2 + rand() * 4);
+      const scale = 1.12 + rand() * 0.24;
+      const ww = Math.round(w * scale);
+      const hh = Math.round(h * scale);
+      addShape({ type, x: jx, y: jy, w: ww, h: hh, color, rotate: rot, opacity: 0.82 + rand() * 0.12 });
+    });
+  }
+
+
+  function pickFresh(list, namespace) {
+    const recent = recentThoughtParts[namespace] || (recentThoughtParts[namespace] = []);
+    const keep = Math.max(1, Math.min(list.length - 1, Math.ceil(list.length * 0.72)));
+    const available = list.map((value, index) => ({ value, index })).filter(item => !recent.includes(item.index));
+    let choice;
+    if (available.length) {
+      choice = available[Math.floor(Math.random() * available.length)];
+    } else {
+      const index = Math.floor(Math.random() * list.length);
+      choice = { value: list[index], index };
+    }
+    recent.push(choice.index);
+    while (recent.length > keep) recent.shift();
+    return choice.value;
+  }
+
+  function capitalise(text) {
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  }
+
+  function generateThoughtCandidate() {
+    const template = Math.floor(Math.random() * 14);
+    const grunt = () => pickFresh(THOUGHT_GRUNTS, "grunt");
+    const box = () => pickFresh(THOUGHT_BOX_NAMES, "box");
+    const adjective = () => pickFresh(THOUGHT_BOX_ADJECTIVES, "adj");
+    const position = () => pickFresh(THOUGHT_POSITIONS, "pos");
+    const plan = () => pickFresh(THOUGHT_PLANS, "plan");
+    const action = () => pickFresh(THOUGHT_SMALL_ACTIONS, "action");
+    const reward = () => pickFresh(THOUGHT_REWARDS, "reward");
+    const pondering = () => pickFresh(THOUGHT_PONDERINGS, "ponder");
+    const job = () => pickFresh(THOUGHT_JOBS, "job");
+    const observation = () => pickFresh(THOUGHT_OBSERVATIONS, "observation");
+    const selfTalk = () => pickFresh(THOUGHT_SELF_TALK, "self");
+
+    switch (template) {
+      case 0: return grunt();
+      case 1: return `${grunt()} That ${position()} ${box()} is ${adjective()}.`;
+      case 2: return `That ${box()} is ${adjective()}.`;
+      case 3: return `Maybe ${plan()}.`;
+      case 4: return `${grunt()} ${capitalise(action())} should sort this out.`;
+      case 5: return `First, ${plan()}. Then ${reward()}.`;
+      case 6: return `I wonder if ${pondering()}.`;
+      case 7: return `${observation()}`;
+      case 8: return `${selfTalk()}`;
+      case 9: return `This is going on my CV under “${job()}”.`;
+      case 10: return `After this: ${reward()}. No negotiations.`;
+      case 11: return `${grunt()} The ${position()} ${box()} can wait.`;
+      case 12: return `Perhaps ${action()} first. That feels respectable.`;
+      default: return `${grunt()} I was definitely promised ${reward()}.`;
+    }
+  }
+
+  function composeCharacterThought() {
+    let thought = "";
+    for (let attempt = 0; attempt < 30; attempt++) {
+      thought = generateThoughtCandidate();
+      if (!recentThoughts.includes(thought)) break;
+    }
+    recentThoughts.push(thought);
+    if (recentThoughts.length > 500) recentThoughts.shift();
+    lastThought = thought;
+    return thought;
+  }
+
+  function scheduleCharacterThought() {
+    clearTimeout(thoughtTimer);
+    thoughtTimer = setTimeout(() => showCharacterThought(), 19000 + Math.random() * 17000);
+  }
+
+  function showCharacterThought(specificText = null, immediate = false) {
+    if (!thoughtText || !instruction) return;
+    const nextThought = specificText || composeCharacterThought();
+    clearTimeout(thoughtTimer);
+    if (immediate || !thoughtReady) {
+      thoughtText.textContent = nextThought;
+      instruction.classList.remove("thought-changing");
+      thoughtReady = true;
+      scheduleCharacterThought();
+      return;
+    }
+    instruction.classList.add("thought-changing");
+    setTimeout(() => {
+      thoughtText.textContent = nextThought;
+      instruction.classList.remove("thought-changing");
+      scheduleCharacterThought();
+    }, 430);
+  }
+
+  function normaliseKonamiKey(keyName) {
+    return keyName.length === 1 ? keyName.toLowerCase() : keyName;
+  }
+
+  function checkKonamiCode() { return false;
+  }
+
+  function decodeKonamiShowcaseLayout() {
+    const goalColours = {};
+    const rows = KONAMI_SHOWCASE_LAYOUT.map((row, y) => [...row].map((char, x) => {
+      const decoded = GOAL_COLOURS?.decodeTextChar?.(char);
+      if (!decoded) return char;
+      goalColours[`${x},${y}`] = decoded.colour;
+      return decoded.cell;
+    }).join(""));
+    return { rows, goalColours };
+  }
+
+  function stopKonamiMusic() {
+    if (konamiMusic) {
+      try { konamiMusic.pause(); } catch (_) {}
+      try { konamiMusic.currentTime = 0; } catch (_) {}
+    }
+    const resume = konamiResumeBackgroundMusic;
+    konamiResumeBackgroundMusic = false;
+    if (konamiPreviousSoundOn !== null) {
+      soundOn = konamiPreviousSoundOn;
+      konamiPreviousSoundOn = null;
+    }
+    if (resume && musicOn) startBackgroundMusic();
+  }
+
+  async function startKonamiMusic() {
+    if (!konamiMusic) {
+      konamiMusic = new Audio(KONAMI_SHOWCASE_MUSIC);
+      konamiMusic.preload = "auto";
+      konamiMusic.loop = true;
+      konamiMusic.volume = 0.28;
+    }
+    konamiResumeBackgroundMusic = Boolean(musicOn && bgMusic && !bgMusic.paused);
+    if (bgMusic) bgMusic.pause();
+    try { konamiMusic.currentTime = 0; } catch (_) {}
+    try { await konamiMusic.play(); } catch (_) {}
+  }
+
+  function preloadKonamiShowcaseColourAssets() {
+    const colours = [...new Set(goals.map(goal => GOAL_COLOURS?.normalise?.(goal.colour) || "red"))];
+    return Promise.all(colours.flatMap(colour => [
+      ensureBoardAsset(boardAssetPath("goal", colour)),
+      ensureBoardAsset(boardAssetPath("box", colour))
+    ])).catch(() => []);
+  }
+
+  function runKonamiShowcaseSolution() {
+    const solution = KONAMI_SHOWCASE_SOLUTION.replace(/[^udlrUDLR]/g, "");
+    stopAutoplay();
+    autoplayRunning = true;
+    guidedSolveUsed = true;
+    konamiPreviousSoundOn = soundOn;
+    soundOn = false;
+    document.body.classList.add("autoplaying");
+    if (cancelGuidedBtn) cancelGuidedBtn.hidden = false;
+    startKonamiMusic();
+    let step = 0;
+
+    const playNext = () => {
+      if (!autoplayRunning || !konamiShowcaseActive) return;
+      if (step >= solution.length) {
+        stopAutoplay();
+        return;
+      }
+      const code = solution[step++].toUpperCase();
+      const delta = CODE_TO_DELTA[code];
+      if (delta) move(delta[0], delta[1], false, true);
+      if (completed || step >= solution.length) {
+        stopAutoplay();
+        return;
+      }
+      autoplayTimer = setTimeout(playNext, KONAMI_SHOWCASE_STEP_MS);
+    };
+
+    preloadKonamiShowcaseColourAssets().finally(() => {
+      if (!autoplayRunning || !konamiShowcaseActive) return;
+      refreshBoardArtwork();
+      autoplayTimer = setTimeout(playNext, 320);
+    });
+  }
+
+  function startKonamiShowcase() {
+    if (!desktopEasterEggAvailable()) return false;
+    const decoded = decodeKonamiShowcaseLayout();
+    konamiShowcaseActive = true;
+    document.body.classList.add("konami-background");
+    const loaded = loadMakerTest(decoded.rows, KONAMI_SHOWCASE_SOLUTION, {
+      shared: true,
+      name: "Konami",
+      goalColours: decoded.goalColours
+    });
+    if (!loaded?.ok) {
+      konamiShowcaseActive = false;
+      return false;
+    }
+    if (collectionBtn) collectionBtn.disabled = false;
+    if (collectionName) collectionName.innerHTML = "KONAMI";
+    if (creditTitle) creditTitle.textContent = "KONAMI";
+    if (creditSub) creditSub.textContent = `${width}×${height} · ${boxes.length} BOXES · SECRET LEVEL`;
+    if (thoughtText) thoughtText.textContent = "Right. Apparently we are doing this now.";
+    runKonamiShowcaseSolution();
+    return true;
+  }
+
+  function fullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function fullscreenSupported() {
+    return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled || document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  }
+
+  function phoneFullscreenLayout() {
+    return window.matchMedia("(max-width: 760px) and (pointer: coarse), (max-height: 520px) and (orientation: landscape) and (pointer: coarse)").matches;
+  }
+
+  function setFullscreenControlState(control, active) {
+    if (!control) return;
+    control.setAttribute("aria-label", active ? "Exit full screen" : "Enter full screen");
+    control.title = active ? "Exit full screen" : "Enter full screen";
+    control.setAttribute("aria-pressed", String(active));
+  }
+
+  function standaloneDisplayMode() {
+    return Boolean(window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches);
+  }
+
+  function phoneZenModeActive() {
+    return document.body.classList.contains("phone-zen-mode");
+  }
+
+  function desktopZenModeActive() {
+    return document.body.classList.contains("desktop-zen-mode");
+  }
+
+  function setDesktopZenMode(active) {
+    const enabled = Boolean(active);
+    document.documentElement.classList.toggle("desktop-zen-mode", enabled);
+    document.body.classList.toggle("desktop-zen-mode", enabled);
+  }
+
+  function phoneZenTouchPointer(event) {
+    if (!phoneZenModeActive()) return false;
+    const pointerType = String(event?.pointerType || "");
+    return pointerType === "touch" || pointerType === "pen";
+  }
+
+  const ZEN_SCREEN_SWIPE_THRESHOLD = 22;
+  const ZEN_CONTROL_INTENT_DELAY_MS = 80;
+
+  function zenSwipeMove(dx, dy, animate = true) {
+    mouseSupportIgnoreClickUntil = Date.now() + 260;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0, animate);
+    else move(0, dy > 0 ? 1 : -1, animate);
+  }
+
+  function setPhoneZenMode(active) {
+    const enabled = Boolean(active && phoneFullscreenLayout());
+    document.documentElement.classList.toggle("phone-zen-mode", enabled);
+    document.body.classList.toggle("phone-zen-mode", enabled);
+
+    if (enabled) {
+      if (!document.body.classList.contains("konami-background")) {
+        document.body.classList.add("konami-background");
+        phoneZenActivatedKonamiMotion = true;
+      }
+      try { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); } catch (_) { window.scrollTo(0, 0); }
+    } else if (phoneZenActivatedKonamiMotion) {
+      document.body.classList.remove("konami-background");
+      phoneZenActivatedKonamiMotion = false;
+    }
+
+    if (mobileFullscreenBtn) setFullscreenControlState(mobileFullscreenBtn, enabled);
+    setZenNextButtonVisible(enabled && completed && modal?.hidden && completeMode === "normal" && levelIndex < LEVELS.length - 1);
+    requestAnimationFrame(() => {
+      scheduleBoardResize();
+      requestAnimationFrame(scheduleBoardResize);
+    });
+  }
+
+  function showMobileFullscreenHint() {
+    let hint = document.getElementById("mobileFullscreenHint");
+    if (!hint) {
+      hint = document.createElement("div");
+      hint.id = "mobileFullscreenHint";
+      hint.className = "mobile-fullscreen-hint";
+      hint.setAttribute("role", "status");
+      hint.setAttribute("aria-live", "polite");
+      document.body.appendChild(hint);
+    }
+    const applePhone = /iPhone|iPod/i.test(navigator.userAgent);
+    hint.textContent = applePhone
+      ? "For full screen on iPhone: tap Share, choose Add to Home Screen, then open BOXXY from its icon."
+      : "This browser cannot enter full screen. Add BOXXY to your Home screen and open it from its icon.";
+    hint.classList.remove("show");
+    requestAnimationFrame(() => hint.classList.add("show"));
+    clearTimeout(showMobileFullscreenHint.timer);
+    showMobileFullscreenHint.timer = setTimeout(() => hint.classList.remove("show"), 5600);
+  }
+
+  function updateFullscreenButton() {
+    const supported = fullscreenSupported();
+    const desktop = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const phone = phoneFullscreenLayout();
+    const activeFullscreenElement = fullscreenElement();
+    const desktopFullscreenActive = Boolean(activeFullscreenElement);
+    const desktopGameFullscreenActive = Boolean(
+      desktop &&
+      !phone &&
+      (activeFullscreenElement === document.documentElement || activeFullscreenElement === document.body)
+    );
+    let phoneZenActive = phoneZenModeActive();
+
+    if (!phone && phoneZenActive) {
+      setPhoneZenMode(false);
+      phoneZenActive = false;
+    }
+
+    setDesktopZenMode(desktopGameFullscreenActive);
+
+    if (fullscreenBtn) {
+      fullscreenBtn.hidden = !desktop || !supported;
+      const icon = fullscreenBtn.querySelector("span");
+      const label = fullscreenBtn.querySelector("b");
+      if (icon) icon.textContent = desktopGameFullscreenActive ? "⤢" : "⛶";
+      if (label) label.textContent = desktopGameFullscreenActive ? "EXIT" : "FULL SCREEN";
+      setFullscreenControlState(fullscreenBtn, desktopGameFullscreenActive);
+      fullscreenBtn.setAttribute("aria-label", desktopGameFullscreenActive ? "Exit Zen Mode" : "Enter Zen Mode");
+      fullscreenBtn.title = desktopGameFullscreenActive ? "Exit Zen Mode" : "Enter Zen Mode";
+    }
+
+    if (mobileFullscreenBtn) {
+      mobileFullscreenBtn.hidden = !phone;
+      setFullscreenControlState(mobileFullscreenBtn, phoneZenActive);
+    }
+  }
+
+  async function toggleFullscreen() {
+    if (phoneFullscreenLayout()) {
+      setPhoneZenMode(!phoneZenModeActive());
+      return;
+    }
+
+    if (!fullscreenSupported()) {
+      showMobileFullscreenHint();
+      return;
+    }
+    try {
+      if (fullscreenElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) await exit.call(document);
+      } else {
+        const root = document.documentElement;
+        if (root.requestFullscreen) {
+          await root.requestFullscreen({ navigationUI: "hide" });
+        } else if (root.webkitRequestFullscreen) {
+          await root.webkitRequestFullscreen();
+        }
+      }
+    } catch (error) {
+      console.warn("Fullscreen could not be changed.", error);
+    }
+  }
+
+  function resizeBoard() {
+    if (!boardWrap || !width || !height) return;
+    const wrapStyle = getComputedStyle(boardWrap);
+    const horizontalPadding = parseFloat(wrapStyle.paddingLeft) + parseFloat(wrapStyle.paddingRight);
+    const verticalPadding = parseFloat(wrapStyle.paddingTop) + parseFloat(wrapStyle.paddingBottom);
+    const availableWidth = Math.max(1, boardWrap.clientWidth - horizontalPadding - 2);
+    const availableHeight = Math.max(1, boardWrap.clientHeight - verticalPadding - 2);
+    const maxCell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--max-cell")) || 76;
+    const ratio = width / height;
+    const cappedWidth = width * maxCell;
+    const fittedWidth = Math.floor(Math.min(availableWidth, availableHeight * ratio, cappedWidth));
+    const fittedHeight = Math.floor(fittedWidth / ratio);
+    board.style.width = `${Math.max(1, fittedWidth)}px`;
+    board.style.height = `${Math.max(1, fittedHeight)}px`;
+  }
+
+  function scheduleBoardResize() {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      resizeBoard();
+      scheduleFirstPersonRender();
+    }));
+  }
+
+  function parseLayout(rows, goalColours = {}) {
+    const h = rows.length;
+    const w = Math.max(...rows.map(row => row.length));
+    const grid = rows.map(row => row.padEnd(w, "").split(""));
+    const parsedWalls = new Set();
+    const explicitFloor = new Set();
+    const parsedGoals = [];
+    const parsedBoxes = [];
+    const colourMap = GOAL_COLOURS?.normaliseMap?.(goalColours, rows) || {};
+    let parsedPlayer = null;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const ch = grid[y][x];
+        if (ch === "#") {
+          parsedWalls.add(key(x, y));
+          continue;
+        }
+        if (".@$*+".includes(ch)) {
+          explicitFloor.add(key(x, y));
+          if (".*+".includes(ch)) parsedGoals.push({ x, y, colour: GOAL_COLOURS?.normalise?.(colourMap[`${x},${y}`]) || "red" });
+          if ("$*".includes(ch)) parsedBoxes.push([x, y]);
+          if ("@+".includes(ch)) parsedPlayer = [x, y];
+        }
+      }
+    }
+
+    const parsedOutside = new Set();
+    const queue = [];
+    const tryOutside = (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const k = key(x, y);
+      if (parsedWalls.has(k) || explicitFloor.has(k) || parsedOutside.has(k)) return;
+      parsedOutside.add(k);
+      queue.push([x, y]);
+    };
+    for (let x = 0; x < w; x++) {
+      tryOutside(x, 0);
+      tryOutside(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      tryOutside(0, y);
+      tryOutside(w - 1, y);
+    }
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i];
+      tryOutside(x - 1, y);
+      tryOutside(x + 1, y);
+      tryOutside(x, y - 1);
+      tryOutside(x, y + 1);
+    }
+
+    const parsedFloor = new Set();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const k = key(x, y);
+        if (!parsedWalls.has(k) && !parsedOutside.has(k)) parsedFloor.add(k);
+      }
+    }
+
+    if (!parsedPlayer) throw new Error("Level is missing a player.");
+    if (parsedGoals.length !== parsedBoxes.length) throw new Error("Level has unequal boxes and goals.");
+
+    return {
+      width: w,
+      height: h,
+      walls: parsedWalls,
+      floor: parsedFloor,
+      outside: parsedOutside,
+      player: parsedPlayer,
+      boxes: parsedBoxes,
+      goals: parsedGoals
+    };
+  }
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function unlockSoundEffects() {
+    if (!soundOn || audioUnlocked) return;
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const buffer = ac.createBuffer(1, 1, ac.sampleRate || 44100);
+      const source = ac.createBufferSource();
+      const gain = ac.createGain();
+      gain.gain.value = 0;
+      source.buffer = buffer;
+      source.connect(gain).connect(ac.destination);
+      source.start(0);
+      const resume = ac.resume?.();
+      if (resume?.then) resume.then(() => { audioUnlocked = ac.state === "running"; }).catch(() => {});
+      else audioUnlocked = ac.state === "running";
+    } catch (error) {
+      audioUnlocked = ac.state === "running";
+    }
+  }
+
+  function settingsTouchDevice() {
+    const ua = String(navigator.userAgent || "");
+    const iOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+    const android = /Android/i.test(ua);
+    const mobile = /Mobile/i.test(ua) && !/Windows/i.test(ua);
+    return iOS || android || mobile;
+  }
+
+  function updateSettingsDeviceAvailability() {
+    const touchDevice = settingsTouchDevice();
+    document.body.classList.toggle("settings-touch-device", touchDevice);
+    if (settingsMouseRow) settingsMouseRow.hidden = touchDevice;
+    if (settingsControlsPanel) settingsControlsPanel.hidden = touchDevice;
+    if (touchDevice && mouseSupportEnabled) {
+      mouseSupportEnabled = false;
+      localStorage.setItem("boxxy-mouse-support-v1", "off");
+      resetMouseSupportInteraction();
+      document.body.classList.remove("mouse-support-enabled");
+    }
+    updateSettingsMouseButton();
+  }
+
+  function updateSoundButton() {
+    if (!soundBtn) return;
+    const label = soundBtn.querySelector("b");
+    const icon = soundBtn.querySelector("span");
+    if (label) label.textContent = soundOn ? "SOUND ON" : "SOUND OFF";
+    if (icon) icon.textContent = soundOn ? "◖))" : "◖";
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+  }
+
+  function musicTrackIds() {
+    return Object.keys(BOXXY_MUSIC_TRACKS);
+  }
+
+  function currentMusicTrack() {
+    if (selectedMusicTrackId === MUSIC_PLAY_ALL_ID) {
+      const ids = musicTrackIds();
+      if (!ids.length) return BOXXY_MUSIC_TRACKS.ivory;
+      musicPlayAllIndex = ((musicPlayAllIndex % ids.length) + ids.length) % ids.length;
+      return BOXXY_MUSIC_TRACKS[ids[musicPlayAllIndex]];
+    }
+    return BOXXY_MUSIC_TRACKS[selectedMusicTrackId] || BOXXY_MUSIC_TRACKS.ivory;
+  }
+
+  function applySelectedMusicTrack(playAfter = false, restart = false) {
+    const track = currentMusicTrack();
+    if (settingsMusicTrack) settingsMusicTrack.value = selectedMusicTrackId;
+    if (!bgMusic || !track) return;
+    bgMusic.loop = selectedMusicTrackId !== MUSIC_PLAY_ALL_ID;
+    const currentAttr = String(bgMusic.getAttribute("src") || "");
+    if (currentAttr !== track.src || restart) {
+      try { bgMusic.pause(); } catch (_) {}
+      bgMusic.setAttribute("src", track.src);
+      try { bgMusic.load(); } catch (_) {}
+      if (restart) {
+        try { bgMusic.currentTime = 0; } catch (_) {}
+      }
+    }
+    if (playAfter && musicOn) startBackgroundMusic();
+  }
+
+  function boxxySpeedFactor() {
+    return BOXXY_SPEED_FACTORS[boxxySpeed] || 1;
+  }
+
+  function scaledBoxxyDelay(milliseconds) {
+    return Math.max(28, Math.round(Number(milliseconds || 0) * boxxySpeedFactor()));
+  }
+
+  function applyBoxxySpeed(value, persist = true) {
+    boxxySpeed = BOXXY_SPEED_FACTORS[value] ? value : "normal";
+    document.body.dataset.boxxySpeed = boxxySpeed;
+    if (settingsSpeedSelect) settingsSpeedSelect.value = boxxySpeed;
+    if (persist) localStorage.setItem("boxxy-speed-v1", boxxySpeed);
+  }
+
+  function updateSettingsMouseButton() {
+    if (!settingsMouseToggle) return;
+    const available = !settingsTouchDevice() && desktopEasterEggAvailable();
+    settingsMouseToggle.disabled = !available;
+    settingsMouseToggle.setAttribute("aria-pressed", String(available && mouseSupportEnabled));
+    settingsMouseToggle.textContent = available && mouseSupportEnabled ? "ON" : "OFF";
+  }
+
+  function setSettingsMouseSupport(enabled) {
+    if (settingsTouchDevice() || !desktopEasterEggAvailable()) return;
+    mouseSupportEnabled = Boolean(enabled);
+    localStorage.setItem("boxxy-mouse-support-v1", mouseSupportEnabled ? "on" : "off");
+    document.body.classList.toggle("mouse-support-enabled", mouseSupportEnabled);
+    if (!mouseSupportEnabled) resetMouseSupportInteraction();
+    updateSettingsMouseButton();
+  }
+
+  function showSettingsMainView() {
+    if (settingsMainView) settingsMainView.hidden = false;
+    if (settingsKeyboardView) settingsKeyboardView.hidden = true;
+    if (settingsAccountView) settingsAccountView.hidden = true;
+  }
+
+  function openSettings() {
+    if (!settingsModal) return;
+    updateSettingsDeviceAvailability();
+    updateSoundButton();
+    updateMusicButton();
+    applySelectedMusicTrack(false);
+    applyBoxxySpeed(boxxySpeed, false);
+    showSettingsMainView();
+    settingsModal.hidden = false;
+    settingsBtn?.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => settingsCloseBtn?.focus?.({ preventScroll: true }));
+  }
+
+  function closeSettings() {
+    if (!settingsModal) return;
+    settingsModal.hidden = true;
+    showSettingsMainView();
+    settingsBtn?.setAttribute("aria-expanded", "false");
+    settingsBtn?.focus?.({ preventScroll: true });
+  }
+
+  function updateMusicButton() {
+    if (!musicBtn) return;
+    const label = musicBtn.querySelector("b");
+    const icon = musicBtn.querySelector("span");
+    if (label) label.textContent = musicOn ? "MUSIC ON" : "MUSIC OFF";
+    if (icon) icon.textContent = musicOn ? "♫" : "♪";
+    musicBtn.setAttribute("aria-pressed", String(musicOn));
+  }
+
+  async function startBackgroundMusic() {
+    if (!bgMusic || !musicOn) return;
+    bgMusic.loop = selectedMusicTrackId !== MUSIC_PLAY_ALL_ID;
+    bgMusic.volume = 0.10;
+    try {
+      await bgMusic.play();
+    } catch (error) {
+      // Browsers, especially mobile Safari, may wait for the first user gesture.
+    }
+  }
+
+  function pauseBackgroundMusic() {
+    if (bgMusic) bgMusic.pause();
+  }
+
+  /* Individual tracks loop continuously. PLAY ALL advances
+     through the hard-coded playlist and wraps back to the first track. */
+  bgMusic?.addEventListener("ended", () => {
+    if (!musicOn || konamiShowcaseActive || musicPausedForHiddenTab) return;
+    if (selectedMusicTrackId === MUSIC_PLAY_ALL_ID) {
+      const ids = musicTrackIds();
+      if (!ids.length) return;
+      musicPlayAllIndex = (musicPlayAllIndex + 1) % ids.length;
+      applySelectedMusicTrack(true, true);
+      return;
+    }
+    try { bgMusic.currentTime = 0; } catch (_) {}
+    startBackgroundMusic();
+  });
+
+  function retryMusicAfterInteraction(event) {
+    if (konamiShowcaseActive) return;
+    if (event?.target?.closest?.("#musicBtn")) return;
+    if (musicOn && bgMusic?.paused) startBackgroundMusic();
+  }
+
+  function tone(freq, dur = .08, type = "sine", gain = .035, delay = 0, glide = null) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    if (ac.state === "suspended") {
+      ac.resume().then(() => {
+        audioUnlocked = ac.state === "running";
+        if (audioUnlocked) tone(freq, dur, type, gain, delay, glide);
+      }).catch(() => {});
+      return;
+    }
+    audioUnlocked = ac.state === "running";
+    const osc = ac.createOscillator();
+    const amp = ac.createGain();
+    const start = ac.currentTime + delay;
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (glide) osc.frequency.exponentialRampToValueAtTime(glide, start + dur);
+    amp.gain.setValueAtTime(.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + .01);
+    amp.gain.exponentialRampToValueAtTime(.0001, start + dur);
+    osc.connect(amp).connect(ac.destination);
+    osc.start(start);
+    osc.stop(start + dur + .02);
+  }
+
+  function noise(dur = .05, gain = .02, cutoff = 900) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    if (ac.state === "suspended") {
+      ac.resume().then(() => {
+        audioUnlocked = ac.state === "running";
+        if (audioUnlocked) noise(dur, gain, cutoff);
+      }).catch(() => {});
+      return;
+    }
+    audioUnlocked = ac.state === "running";
+    const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const source = ac.createBufferSource();
+    const filter = ac.createBiquadFilter();
+    const amp = ac.createGain();
+    filter.type = "lowpass";
+    filter.frequency.value = cutoff;
+    amp.gain.value = gain;
+    source.buffer = buffer;
+    source.connect(filter).connect(amp).connect(ac.destination);
+    source.start();
+  }
+
+  const sfx = {
+    walk() { noise(.035, .016, 1400); tone(220, .045, "triangle", .018, 0, 170); },
+    push() { noise(.07, .03, 650); tone(112, .1, "triangle", .04, 0, 68); },
+    goal() { tone(560, .08, "triangle", .03); tone(840, .13, "triangle", .035, .07); },
+    bump() { tone(148, .12, "sine", .032, 0, 78); },
+    idle() { tone(510, .07, "sine", .012); tone(620, .09, "sine", .012, .08); },
+    packStatTarget(index = 0) {
+      const notes = [659.25, 783.99, 987.77];
+      const note = notes[Math.max(0, Math.min(notes.length - 1, Number(index) || 0))];
+      tone(note, .18, "sine", .035, 0, note * 1.06);
+      tone(note * 1.5, .28, "triangle", .022, .055, note * 1.62);
+      if (index === 2) tone(note * 2, .34, "sine", .018, .11, note * 2.08);
+    },
+    finish() { tone(392, .1, "triangle", .035); tone(523, .12, "triangle", .035, .12); tone(784, .18, "triangle", .04, .27); }
+  };
+
+  const FIRST_PERSON_GOAL_COLOURS = {
+    red: "#e33a27",
+    blue: "#2878d0",
+    green: "#37a853",
+    yellow: "#f1c62b",
+    lime: "#9fce38",
+    pink: "#df6aa7",
+    cream: "#f1dfb5"
+  };
+
+  function firstPersonFacingForHeading(heading = firstPersonHeading) {
+    return ["back", "right", "front", "left"][((heading % 4) + 4) % 4];
+  }
+
+  function firstPersonHeadingForFacing(direction = facing) {
+    const map = { back: 0, right: 1, front: 2, left: 3 };
+    return Number.isInteger(map[direction]) ? map[direction] : 2;
+  }
+
+  function firstPersonDirectionVector(heading = firstPersonHeading) {
+    return [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0]
+    ][((heading % 4) + 4) % 4];
+  }
+
+  function firstPersonCameraLabel(value = firstPersonCameraZoom) {
+    const amount = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    if (amount === 0) return "FIRST PERSON";
+    if (amount === 100) return "WHOLE MAP";
+    return `${amount}% OUT`;
+  }
+
+  function setFirstPersonCameraZoom(value, renderNow = true) {
+    firstPersonCameraZoom = Math.max(0, Math.min(100, Number(value) || 0));
+    if (firstPersonCameraSlider) firstPersonCameraSlider.value = String(Math.round(firstPersonCameraZoom));
+    if (firstPersonCameraValue) firstPersonCameraValue.textContent = firstPersonCameraLabel();
+    if (renderNow) scheduleFirstPersonRender();
+  }
+
+  function firstPersonAvatarImage(frame = "player-back") {
+    let image = firstPersonAvatarImages.get(frame);
+    if (image) return image;
+    image = new Image();
+    image.alt = "";
+    image.decoding = "async";
+    image.addEventListener("load", scheduleFirstPersonRender);
+    image.addEventListener("error", scheduleFirstPersonRender);
+    firstPersonAvatarImages.set(frame, image);
+    Promise.resolve(window.CharacterStyler?.drawImage?.(image, frame)).finally(scheduleFirstPersonRender);
+    return image;
+  }
+
+  function resetFirstPersonAvatarImages() {
+    firstPersonAvatarImages.clear();
+    if (firstPersonMode) scheduleFirstPersonRender();
+  }
+
+  function firstPersonViewGeometry(angle, cssWidth, cssHeight, playerX, playerZ, playerHeight, stepBob = 0) {
+    const forwardX = Math.sin(angle);
+    const forwardZ = -Math.cos(angle);
+    const rightX = Math.cos(angle);
+    const rightZ = Math.sin(angle);
+    const corners = [
+      { x: 0, z: 0 },
+      { x: width, z: 0 },
+      { x: width, z: height },
+      { x: 0, z: height }
+    ];
+    const forwardValues = corners.map(point => point.x * forwardX + point.z * forwardZ);
+    const rightValues = corners.map(point => point.x * rightX + point.z * rightZ);
+    const forwardSpan = Math.max(...forwardValues) - Math.min(...forwardValues);
+    const rightSpan = Math.max(...rightValues) - Math.min(...rightValues);
+    const mapCentreX = width / 2;
+    const mapCentreZ = height / 2;
+    const aspect = Math.max(0.55, cssWidth / Math.max(1, cssHeight));
+    const fitSpan = Math.max(forwardSpan, rightSpan / aspect);
+    const wholeMapBack = Math.max(4.5, forwardSpan * 0.82 + 3.5);
+    const wholeMapHeight = Math.max(6, fitSpan * 1.72 + 4);
+
+    // One shared camera progress controls distance, height and downward pitch.
+    // This prevents the view changing its aim before it actually pulls back.
+    const sliderProgress = Math.max(0, Math.min(1, firstPersonCameraZoom / 100));
+    const zoom = sliderProgress * sliderProgress * (3 - 2 * sliderProgress);
+    const wholeMapCameraX = mapCentreX - forwardX * wholeMapBack;
+    const wholeMapCameraZ = mapCentreZ - forwardZ * wholeMapBack;
+    const cameraX = playerX + (wholeMapCameraX - playerX) * zoom;
+    const cameraZ = playerZ + (wholeMapCameraZ - playerZ) * zoom;
+    const cameraHeight = playerHeight + (wholeMapHeight - playerHeight) * zoom;
+    const wholeMapPitch = Math.atan2(wholeMapHeight - 0.12, wholeMapBack);
+    const pitch = wholeMapPitch * zoom;
+    const focal = Math.min(cssWidth * 0.78, cssHeight * 1.28);
+    const centreY = cssHeight * (0.43 + zoom * 0.01) + stepBob * (1 - zoom) * 2.4;
+    return {
+      cameraX,
+      cameraZ,
+      cameraHeight,
+      forwardX,
+      forwardZ,
+      rightX,
+      rightZ,
+      cosPitch: Math.cos(pitch),
+      sinPitch: Math.sin(pitch),
+      pitch,
+      zoom,
+      centreX: cssWidth / 2,
+      centreY,
+      focal
+    };
+  }
+
+  function resetFirstPersonEasterEgg() {
+    firstPersonClickCount = 0;
+    firstPersonArmed = false;
+    clearTimeout(firstPersonResetTimer);
+    firstPersonResetTimer = null;
+  }
+
+  function registerFirstPersonClick() {
+    if (!desktopEasterEggAvailable() || firstPersonMode) return;
+    firstPersonClickCount += 1;
+    clearTimeout(firstPersonResetTimer);
+    firstPersonResetTimer = setTimeout(resetFirstPersonEasterEgg, 10000);
+    if (firstPersonClickCount >= 5) firstPersonArmed = true;
+  }
+
+  function showFirstPersonBoom() {
+    if (!firstPersonBoom) return;
+    clearTimeout(firstPersonBoomTimer);
+    firstPersonBoom.hidden = false;
+    firstPersonBoom.classList.remove("is-active");
+    void firstPersonBoom.offsetWidth;
+    firstPersonBoom.classList.add("is-active");
+    firstPersonBoomTimer = setTimeout(() => {
+      firstPersonBoom.hidden = true;
+      firstPersonBoom.classList.remove("is-active");
+    }, 640);
+  }
+
+  function enterFirstPersonMode() {
+    resetMouseSupportInteraction();
+    if (firstPersonMode || !desktopEasterEggAvailable() || autoplayRunning) return false;
+    firstPersonMode = true;
+    firstPersonHeading = firstPersonHeadingForFacing(facing);
+    facing = firstPersonFacingForHeading();
+    resetFirstPersonEasterEgg();
+    document.body.classList.add("first-person-mode");
+    setFirstPersonCameraZoom(0, false);
+    firstPersonCameraControl.hidden = false;
+    if (firstPersonCanvas) firstPersonCanvas.hidden = false;
+    board?.setAttribute("aria-label", "First-person BOXXY view. Up moves forward, down steps back, and left or right turns.");
+    showFirstPersonBoom();
+    showCharacterThought("First person. Up and down move; left and right turn. Press Y or Escape to return.", true);
+    scheduleBoardResize();
+    board?.focus?.({ preventScroll: true });
+    return true;
+  }
+
+  function exitFirstPersonMode() {
+    if (!firstPersonMode) return false;
+    firstPersonMode = false;
+    firstPersonMotion = null;
+    document.body.classList.remove("first-person-mode");
+    firstPersonCameraControl.hidden = true;
+    cancelAnimationFrame(firstPersonRenderFrame);
+    firstPersonRenderFrame = 0;
+    clearTimeout(firstPersonBoomTimer);
+    if (firstPersonBoom) firstPersonBoom.hidden = true;
+    if (firstPersonCanvas) {
+      firstPersonCanvas.hidden = true;
+      const context = firstPersonCanvas.getContext("2d");
+      context?.clearRect(0, 0, firstPersonCanvas.width, firstPersonCanvas.height);
+    }
+    board?.setAttribute("aria-label", "BOXXY Pushbox Puzzle game board");
+    showCharacterThought("Back to the map. That was probably not meant to happen.", true);
+    scheduleBoardResize();
+    return true;
+  }
+
+  const FIRST_PERSON_STEP_DURATION = 210;
+  const FIRST_PERSON_TURN_DURATION = 320;
+
+  function firstPersonEase(progress) {
+    const t = Math.max(0, Math.min(1, progress));
+    return t < 0.5
+      ? 4 * t * t * t
+      : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function firstPersonMotionInProgress(now = performance.now()) {
+    if (!firstPersonMotion) return false;
+    if (now >= firstPersonMotion.startedAt + firstPersonMotion.duration) {
+      firstPersonMotion = null;
+      return false;
+    }
+    return true;
+  }
+
+  function turnFirstPerson(amount) {
+    if (firstPersonMotionInProgress()) return false;
+    const previousHeading = firstPersonHeading;
+    firstPersonHeading = (firstPersonHeading + amount + 4) % 4;
+    facing = firstPersonFacingForHeading();
+    firstPersonMotion = {
+      type: "turn",
+      startedAt: performance.now(),
+      duration: FIRST_PERSON_TURN_DURATION,
+      fromX: player[0] + 0.5,
+      fromZ: player[1] + 0.5,
+      toX: player[0] + 0.5,
+      toZ: player[1] + 0.5,
+      fromAngle: previousHeading * Math.PI / 2,
+      toAngle: (previousHeading * Math.PI / 2) + amount * Math.PI / 2,
+      movedBox: null
+    };
+    render("idle");
+    return true;
+  }
+
+  function stepFirstPerson(amount, holdBlocked = false) {
+    if (firstPersonMotionInProgress()) return false;
+    const [dx, dy] = firstPersonDirectionVector();
+    const moveX = dx * amount;
+    const moveY = dy * amount;
+    const previousPlayer = [...player];
+    const previousBoxes = copyBoxes(boxes);
+    move(moveX, moveY, holdBlocked, false, firstPersonFacingForHeading());
+    if (player[0] === previousPlayer[0] && player[1] === previousPlayer[1]) return false;
+
+    let movedBox = null;
+    for (const previousBox of previousBoxes) {
+      if (!boxes.some(box => box.x === previousBox.x && box.y === previousBox.y)) {
+        const destination = boxes.find(box =>
+          box.x === previousBox.x + moveX && box.y === previousBox.y + moveY
+        );
+        if (destination) {
+          movedBox = {
+            fromX: previousBox.x,
+            fromZ: previousBox.y,
+            toX: destination.x,
+            toZ: destination.y
+          };
+        }
+        break;
+      }
+    }
+
+    const angle = firstPersonHeading * Math.PI / 2;
+    firstPersonMotion = {
+      type: "step",
+      startedAt: performance.now(),
+      duration: FIRST_PERSON_STEP_DURATION,
+      fromX: previousPlayer[0] + 0.5,
+      fromZ: previousPlayer[1] + 0.5,
+      toX: player[0] + 0.5,
+      toZ: player[1] + 0.5,
+      fromAngle: angle,
+      toAngle: angle,
+      movedBox
+    };
+    scheduleFirstPersonRender();
+    return true;
+  }
+
+  function clipFirstPersonPolygon(points, near = 0.075) {
+    if (!points.length) return [];
+    const output = [];
+    for (let index = 0; index < points.length; index++) {
+      const current = points[index];
+      const previous = points[(index + points.length - 1) % points.length];
+      const currentInside = current.z >= near;
+      const previousInside = previous.z >= near;
+      const intersection = () => {
+        const span = current.z - previous.z;
+        const t = Math.abs(span) < 1e-9 ? 0 : (near - previous.z) / span;
+        return {
+          x: previous.x + (current.x - previous.x) * t,
+          y: previous.y + (current.y - previous.y) * t,
+          z: near
+        };
+      };
+      if (currentInside) {
+        if (!previousInside) output.push(intersection());
+        output.push(current);
+      } else if (previousInside) {
+        output.push(intersection());
+      }
+    }
+    return output;
+  }
+
+  function firstPersonProjectedPolygon(worldPoints, view) {
+    const cameraPoints = worldPoints.map(point => {
+      const relX = point.x - view.cameraX;
+      const relY = point.y - view.cameraHeight;
+      const relZ = point.z - view.cameraZ;
+      const horizontalForward = relX * view.forwardX + relZ * view.forwardZ;
+      return {
+        x: relX * view.rightX + relZ * view.rightZ,
+        y: horizontalForward * view.sinPitch + relY * view.cosPitch,
+        z: horizontalForward * view.cosPitch - relY * view.sinPitch
+      };
+    });
+    const clipped = clipFirstPersonPolygon(cameraPoints);
+    if (clipped.length < 3) return null;
+    const screenPoints = clipped.map(point => ({
+      x: view.centreX + (point.x / point.z) * view.focal,
+      y: view.centreY - (point.y / point.z) * view.focal
+    }));
+    const depth = clipped.reduce((sum, point) => sum + point.z, 0) / clipped.length;
+    return { points: screenPoints, depth };
+  }
+
+  function traceFirstPersonPolygon(context, points) {
+    if (!points.length) return;
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index++) context.lineTo(points[index].x, points[index].y);
+    context.closePath();
+  }
+
+  function firstPersonFaceInset(points, amount = 0.17) {
+    const centre = points.reduce((result, point) => ({ x: result.x + point.x, y: result.y + point.y }), { x: 0, y: 0 });
+    centre.x /= points.length;
+    centre.y /= points.length;
+    return points.map(point => ({
+      x: point.x + (centre.x - point.x) * amount,
+      y: point.y + (centre.y - point.y) * amount
+    }));
+  }
+
+  function renderFirstPersonView() {
+    if (!firstPersonMode || !firstPersonCanvas || firstPersonCanvas.hidden || !board) return;
+    const rect = board.getBoundingClientRect();
+    const cssWidth = Math.max(1, Math.round(rect.width));
+    const cssHeight = Math.max(1, Math.round(rect.height));
+    const pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const requiredWidth = Math.round(cssWidth * pixelRatio);
+    const requiredHeight = Math.round(cssHeight * pixelRatio);
+    if (firstPersonCanvas.width !== requiredWidth || firstPersonCanvas.height !== requiredHeight) {
+      firstPersonCanvas.width = requiredWidth;
+      firstPersonCanvas.height = requiredHeight;
+    }
+    const context = firstPersonCanvas.getContext("2d", { alpha: false });
+    if (!context) return;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.clearRect(0, 0, cssWidth, cssHeight);
+
+    const now = performance.now();
+    let angle = firstPersonHeading * Math.PI / 2;
+    let playerRenderX = player[0] + 0.5;
+    let playerRenderZ = player[1] + 0.5;
+    let motionProgress = 1;
+    let motionEase = 1;
+    const activeMotion = firstPersonMotionInProgress(now) ? firstPersonMotion : null;
+    if (activeMotion) {
+      motionProgress = Math.max(0, Math.min(1, (now - activeMotion.startedAt) / activeMotion.duration));
+      motionEase = firstPersonEase(motionProgress);
+      playerRenderX = activeMotion.fromX + (activeMotion.toX - activeMotion.fromX) * motionEase;
+      playerRenderZ = activeMotion.fromZ + (activeMotion.toZ - activeMotion.fromZ) * motionEase;
+      angle = activeMotion.fromAngle + (activeMotion.toAngle - activeMotion.fromAngle) * motionEase;
+    }
+    const stepBob = activeMotion?.type === "step" ? Math.sin(motionProgress * Math.PI) : 0;
+    const playerEyeHeight = 0.54 + stepBob * 0.018;
+    const view = firstPersonViewGeometry(
+      angle,
+      cssWidth,
+      cssHeight,
+      playerRenderX,
+      playerRenderZ,
+      playerEyeHeight,
+      stepBob
+    );
+
+    const sky = context.createLinearGradient(0, 0, 0, Math.max(1, cssHeight * 0.62));
+    sky.addColorStop(0, "#071015");
+    sky.addColorStop(1, "#28444c");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, cssWidth, cssHeight);
+    const projectedHorizon = view.centreY - Math.tan(view.pitch) * view.focal;
+    const groundStart = Math.max(0, Math.min(cssHeight, projectedHorizon));
+    const ground = context.createLinearGradient(0, groundStart, 0, cssHeight);
+    ground.addColorStop(0, "#162429");
+    ground.addColorStop(1, "#05090b");
+    context.fillStyle = ground;
+    context.fillRect(0, groundStart, cssWidth, cssHeight - groundStart);
+
+    const floorPolygons = [];
+    for (const point of floor) {
+      const [x, z] = point.split(",").map(Number);
+      const projected = firstPersonProjectedPolygon([
+        { x, z, y: 0 },
+        { x: x + 1, z, y: 0 },
+        { x: x + 1, z: z + 1, y: 0 },
+        { x, z: z + 1, y: 0 }
+      ], view);
+      if (projected) floorPolygons.push({ ...projected, x, z });
+    }
+    floorPolygons.sort((a, b) => b.depth - a.depth);
+    floorPolygons.forEach(polygon => {
+      const distanceLight = Math.max(0.42, Math.min(1, 1.12 - polygon.depth / 36));
+      const base = (polygon.x + polygon.z) % 2
+        ? [211, 226, 220]
+        : [244, 237, 218];
+      const red = Math.round(base[0] * distanceLight);
+      const green = Math.round(base[1] * distanceLight);
+      const blue = Math.round(base[2] * distanceLight);
+      context.globalAlpha = 1;
+      traceFirstPersonPolygon(context, polygon.points);
+      context.fillStyle = `rgb(${red},${green},${blue})`;
+      context.fill();
+      context.strokeStyle = distanceLight > 0.65 ? "rgba(54,72,73,.66)" : "rgba(205,224,219,.38)";
+      context.lineWidth = 1;
+      context.stroke();
+    });
+    context.globalAlpha = 1;
+
+    goals.forEach(goal => {
+      const colour = FIRST_PERSON_GOAL_COLOURS[String(goal.colour || "red").toLowerCase()] || FIRST_PERSON_GOAL_COLOURS.red;
+      const points = [];
+      for (let index = 0; index < 24; index++) {
+        const theta = index / 24 * Math.PI * 2;
+        points.push({
+          x: goal.x + 0.5 + Math.cos(theta) * 0.29,
+          z: goal.y + 0.5 + Math.sin(theta) * 0.29,
+          y: 0.012
+        });
+      }
+      const projected = firstPersonProjectedPolygon(points, view);
+      if (!projected) return;
+      const fade = Math.max(0.25, Math.min(1, 1.22 - projected.depth / 28));
+      context.globalAlpha = fade;
+      traceFirstPersonPolygon(context, projected.points);
+      context.fillStyle = colour;
+      context.fill();
+      context.strokeStyle = "rgba(255,255,255,.92)";
+      context.lineWidth = 1.4;
+      context.stroke();
+    });
+    context.globalAlpha = 1;
+
+    const faces = [];
+    const addCuboid = ({ x0, z0, x1, z1, objectHeight, kind, colour, onGoal = false }) => {
+      const sideFill = kind === "wall" ? "#26383d" : colour;
+      const topFill = kind === "wall" ? "#78908f" : onGoal ? colour : "rgba(255,214,72,.70)";
+      const edge = kind === "wall" ? "#c6dcda" : "rgba(255,246,205,.86)";
+      const pushFace = (worldPoints, fill, top = false) => {
+        const projected = firstPersonProjectedPolygon(worldPoints, view);
+        if (projected) faces.push({ ...projected, fill, edge, kind, top });
+      };
+      pushFace([
+        { x: x0, z: z0, y: objectHeight },
+        { x: x1, z: z0, y: objectHeight },
+        { x: x1, z: z1, y: objectHeight },
+        { x: x0, z: z1, y: objectHeight }
+      ], topFill, true);
+      if (view.cameraX <= x0) pushFace([
+        { x: x0, z: z1, y: 0 }, { x: x0, z: z0, y: 0 },
+        { x: x0, z: z0, y: objectHeight }, { x: x0, z: z1, y: objectHeight }
+      ], sideFill);
+      if (view.cameraX >= x1) pushFace([
+        { x: x1, z: z0, y: 0 }, { x: x1, z: z1, y: 0 },
+        { x: x1, z: z1, y: objectHeight }, { x: x1, z: z0, y: objectHeight }
+      ], sideFill);
+      if (view.cameraZ <= z0) pushFace([
+        { x: x0, z: z0, y: 0 }, { x: x1, z: z0, y: 0 },
+        { x: x1, z: z0, y: objectHeight }, { x: x0, z: z0, y: objectHeight }
+      ], sideFill);
+      if (view.cameraZ >= z1) pushFace([
+        { x: x1, z: z1, y: 0 }, { x: x0, z: z1, y: 0 },
+        { x: x0, z: z1, y: objectHeight }, { x: x1, z: z1, y: objectHeight }
+      ], sideFill);
+    };
+
+    for (const point of walls) {
+      const [x, z] = point.split(",").map(Number);
+      addCuboid({ x0: x + 0.025, z0: z + 0.025, x1: x + 0.975, z1: z + 0.975, objectHeight: 0.98, kind: "wall" });
+    }
+    boxes.forEach(box => {
+      let renderX = box.x;
+      let renderZ = box.y;
+      const movingBox = activeMotion?.movedBox;
+      if (movingBox && box.x === movingBox.toX && box.y === movingBox.toZ) {
+        renderX = movingBox.fromX + (movingBox.toX - movingBox.fromX) * motionEase;
+        renderZ = movingBox.fromZ + (movingBox.toZ - movingBox.fromZ) * motionEase;
+      }
+      const goal = goalAt(box.x, box.y);
+      const goalColour = FIRST_PERSON_GOAL_COLOURS[String(goal?.colour || "yellow").toLowerCase()] || "#efbd2c";
+      const fill = goal
+        ? `${goalColour}b8`
+        : "rgba(239,184,37,.68)";
+      addCuboid({
+        x0: renderX + 0.14,
+        z0: renderZ + 0.14,
+        x1: renderX + 0.86,
+        z1: renderZ + 0.86,
+        objectHeight: 0.72,
+        kind: "box",
+        colour: fill,
+        onGoal: Boolean(goal)
+      });
+    });
+
+    if (view.zoom > 0.015) {
+      const avatarHalfWidth = 0.30;
+      const avatarHeight = 0.88;
+      const projected = firstPersonProjectedPolygon([
+        { x: playerRenderX - view.rightX * avatarHalfWidth, z: playerRenderZ - view.rightZ * avatarHalfWidth, y: 0 },
+        { x: playerRenderX + view.rightX * avatarHalfWidth, z: playerRenderZ + view.rightZ * avatarHalfWidth, y: 0 },
+        { x: playerRenderX + view.rightX * avatarHalfWidth, z: playerRenderZ + view.rightZ * avatarHalfWidth, y: avatarHeight },
+        { x: playerRenderX - view.rightX * avatarHalfWidth, z: playerRenderZ - view.rightZ * avatarHalfWidth, y: avatarHeight }
+      ], view);
+      if (projected && projected.points.length === 4) {
+        const frame = activeMotion?.type === "step"
+          ? (activeMotion.movedBox ? "push-back" : "walk-back")
+          : "player-back";
+        faces.push({
+          ...projected,
+          kind: "avatar",
+          image: firstPersonAvatarImage(frame),
+          alpha: Math.max(0, Math.min(1, (view.zoom - 0.015) / 0.12))
+        });
+      }
+    }
+
+    faces.sort((a, b) => b.depth - a.depth);
+    faces.forEach(face => {
+      if (face.kind === "avatar") {
+        const xs = face.points.map(point => point.x);
+        const ys = face.points.map(point => point.y);
+        const left = Math.min(...xs);
+        const right = Math.max(...xs);
+        const top = Math.min(...ys);
+        const bottom = Math.max(...ys);
+        const projectedWidth = Math.max(1, right - left);
+        const projectedHeight = Math.max(1, bottom - top);
+        const avatarHeight = Math.max(projectedHeight, 34 * view.zoom);
+        const avatarWidth = Math.max(projectedWidth, avatarHeight * 0.72);
+        const avatarLeft = (left + right) / 2 - avatarWidth / 2;
+        const avatarTop = bottom - avatarHeight;
+        context.globalAlpha = face.alpha;
+        if (face.image?.complete && face.image.naturalWidth > 0) {
+          const cropX = face.image.naturalWidth * (82 / 300);
+          const cropY = face.image.naturalHeight * (74 / 260);
+          const cropWidth = face.image.naturalWidth * (136 / 300);
+          const cropHeight = face.image.naturalHeight * (186 / 260);
+          context.drawImage(
+            face.image,
+            cropX, cropY, cropWidth, cropHeight,
+            avatarLeft, avatarTop, avatarWidth, avatarHeight
+          );
+        } else {
+          context.fillStyle = "rgba(30,25,24,.88)";
+          context.beginPath();
+          context.arc(avatarLeft + avatarWidth / 2, avatarTop + avatarHeight * 0.20, avatarWidth * 0.18, 0, Math.PI * 2);
+          context.fill();
+          context.fillRect(avatarLeft + avatarWidth * 0.31, avatarTop + avatarHeight * 0.34, avatarWidth * 0.38, avatarHeight * 0.54);
+        }
+        context.globalAlpha = 1;
+        return;
+      }
+      const fade = Math.max(0.28, Math.min(1, 1.18 - face.depth / 32));
+      context.globalAlpha = face.kind === "wall" ? 1 : fade;
+      traceFirstPersonPolygon(context, face.points);
+      context.fillStyle = face.fill;
+      context.fill();
+      context.strokeStyle = face.edge;
+      context.lineWidth = face.kind === "wall" ? 1.15 : 1.55;
+      context.stroke();
+      if (face.kind === "box" && !face.top && face.points.length >= 4) {
+        const inset = firstPersonFaceInset(face.points, 0.2);
+        traceFirstPersonPolygon(context, inset);
+        context.strokeStyle = "rgba(69,49,10,.70)";
+        context.lineWidth = 1.2;
+        context.stroke();
+        context.beginPath();
+        context.moveTo(inset[0].x, inset[0].y);
+        context.lineTo(inset[2].x, inset[2].y);
+        context.moveTo(inset[1].x, inset[1].y);
+        context.lineTo(inset[3].x, inset[3].y);
+        context.strokeStyle = "rgba(85,57,8,.42)";
+        context.stroke();
+      }
+    });
+    context.globalAlpha = 1;
+
+    const glow = context.createRadialGradient(view.centreX, view.centreY, 0, view.centreX, view.centreY, Math.min(cssWidth, cssHeight) * 0.72);
+    glow.addColorStop(0, `rgba(212,244,237,${0.055 * (1 - view.zoom)})`);
+    glow.addColorStop(1, "rgba(0,0,0,.28)");
+    context.fillStyle = glow;
+    context.fillRect(0, 0, cssWidth, cssHeight);
+
+    if (view.zoom < 0.18) {
+      context.globalAlpha = 1 - view.zoom / 0.18;
+      context.beginPath();
+      context.arc(view.centreX, view.centreY, 3.2, 0, Math.PI * 2);
+      context.fillStyle = "rgba(255,248,225,.72)";
+      context.fill();
+      context.strokeStyle = "rgba(12,21,24,.82)";
+      context.lineWidth = 1;
+      context.stroke();
+      context.globalAlpha = 1;
+    }
+
+    if (activeMotion) scheduleFirstPersonRender();
+  }
+
+  function scheduleFirstPersonRender() {
+    if (!firstPersonMode || !firstPersonCanvas || firstPersonCanvas.hidden) return;
+    cancelAnimationFrame(firstPersonRenderFrame);
+    firstPersonRenderFrame = requestAnimationFrame(() => {
+      firstPersonRenderFrame = 0;
+      renderFirstPersonView();
+    });
+  }
+
+  function buildFloor() {
+    if (floorLayer) floorLayer.innerHTML = "";
+  }
+
+  function buildVoid() {
+    voidLayer.innerHTML = "";
+    for (const point of outside) {
+      const [x, y] = point.split(",").map(Number);
+      const cell = document.createElement("div");
+      cell.className = "cell void-cell";
+      cell.style.cssText = posStyle(x, y, 0);
+      voidLayer.appendChild(cell);
+    }
+  }
+
+  function buildWalls() {
+    wallLayer.innerHTML = "";
+    for (const point of walls) {
+      const [x, y] = point.split(",").map(Number);
+      const cell = document.createElement("div");
+      cell.className = "cell wall";
+      cell.style.cssText = posStyle(x, y, depth(y, "wall"));
+      wallLayer.appendChild(cell);
+    }
+  }
+
+  function buildGoals() {
+    goalLayer.innerHTML = "";
+    goals.forEach(goal => {
+      const cell = document.createElement("div");
+      cell.className = "cell goal";
+      cell.style.cssText = posStyle(goal.x, goal.y, depth(goal.y, "goal"));
+      GOAL_COLOURS?.style?.(cell, goal.colour);
+      const art = document.createElement("span");
+      art.className = "board-art board-art-goal";
+      art.setAttribute("aria-hidden", "true");
+      cell.appendChild(art);
+      applyBoardArtwork(art, "goal", goal.colour);
+      goalLayer.appendChild(cell);
+    });
+  }
+
+  function goalAt(x, y) {
+    return goals.find(goal => goal.x === x && goal.y === y) || null;
+  }
+
+  function isGoal(x, y) {
+    return Boolean(goalAt(x, y));
+  }
+
+  function characterFrameName(mode = "idle", direction = "front") {
+    const prefix = mode === "walk" ? "walk" : mode === "push" ? "push" : "player";
+    return `${prefix}-${direction}`;
+  }
+
+  function render(anim = "idle") {
+    currentAnimation = anim;
+    if (anim === "idle") boardStepMotion = null;
+    pieceLayer.innerHTML = "";
+    const activeBoardMotion = (anim === "walking" || anim === "pushing") ? boardStepMotion : null;
+
+    boxes.forEach(box => {
+      const goal = goalAt(box.x, box.y);
+      const onGoal = Boolean(goal);
+      const movingBox = Boolean(
+        anim === "pushing"
+        && box.moving
+        && activeBoardMotion?.type === "push"
+        && box.x === activeBoardMotion.boxToX
+        && box.y === activeBoardMotion.boxToY
+      );
+      const piece = document.createElement("div");
+      piece.className = `piece box${onGoal ? " on-goal" : ""}${movingBox ? " pushing board-step" : ""}`;
+      piece.style.cssText = posStyle(box.x, box.y, depth(box.y, "box"));
+      if (movingBox) {
+        piece.style.setProperty("--from-x", activeBoardMotion.boxFromX);
+        piece.style.setProperty("--from-y", activeBoardMotion.boxFromY);
+      }
+      if (goal) GOAL_COLOURS?.style?.(piece, goal.colour);
+      const art = document.createElement("span");
+      art.className = "board-art board-art-box";
+      art.setAttribute("aria-hidden", "true");
+      piece.appendChild(art);
+      applyBoardArtwork(art, "box", goal ? goal.colour : "default-yellow");
+      pieceLayer.appendChild(piece);
+    });
+
+    const playerPiece = document.createElement("div");
+    const playerMoving = Boolean(activeBoardMotion);
+    playerPiece.className = `piece player facing-${facing}${anim && anim !== "idle" ? " " + anim : ""}${playerMoving ? " board-step" : ""}`;
+    playerPiece.style.cssText = posStyle(player[0], player[1], depth(player[1], "player"));
+    if (playerMoving) {
+      playerPiece.style.setProperty("--from-x", activeBoardMotion.fromX);
+      playerPiece.style.setProperty("--from-y", activeBoardMotion.fromY);
+    }
+
+    const appendCharacterImage = (frameName, className = "") => {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.draggable = false;
+      image.decoding = "sync";
+      image.setAttribute("aria-hidden", "true");
+      if (className) image.className = className;
+      image.dataset.characterFrame = frameName;
+      playerPiece.appendChild(image);
+      window.CharacterStyler?.drawImage?.(image, frameName);
+      return image;
+    };
+
+    if (anim === "walking" || anim === "pushing") {
+      // Use the actual movement pose for the whole step. This avoids the faint
+      // cross-fade flicker seen at RELAXED speed and lets a blocked held push
+      // remain visibly in the push pose until the input is released.
+      appendCharacterImage(characterFrameName(anim === "walking" ? "walk" : "push", facing));
+    } else {
+      appendCharacterImage(characterFrameName("idle", facing));
+    }
+    pieceLayer.appendChild(playerPiece);
+
+    movesEl.textContent = moves;
+    pushesEl.textContent = pushes;
+    levelCount.textContent = sharedPuzzleMode ? "SHARED" : makerTesting ? "MAKER" : dailyMode ? `DAILY #${Number(dailyPuzzle?.sequence) || ""}` : `${levelIndex + 1} / ${LEVELS.length}`;
+    const best = (makerTesting || sharedPuzzleMode) ? null : dailyMode ? dailyBestMoves(dailyPuzzle) : readBest(levelData);
+    bestEl.textContent = best || "—";
+    undoBtn.disabled = !history.length || completed;
+    updateSavePositionButton();
+    refreshLevelButtons();
+    scheduleFirstPersonRender();
+  }
+
+  function updateTime() {
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    timeEl.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+
+  function scheduleIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (!completed) {
+        sfx.idle();
+        const playerNode = pieceLayer.querySelector(".player");
+        if (playerNode) {
+          // Do not animate the zero-height player container itself: older WebKit can
+          // leave its composited child invisible after that animation completes.
+          playerNode.classList.remove("idle-bob");
+          void playerNode.offsetWidth;
+          playerNode.classList.add("idle-bob");
+          window.setTimeout(() => playerNode.classList.remove("idle-bob"), 760);
+        }
+      }
+    }, 5500);
+  }
+
+
+  function dailyBestMoves(puzzle = dailyPuzzle) {
+    const record = puzzle?.date ? dailyCompletion(puzzle.date) : null;
+    const value = Number(record?.moves);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  function emojiDailyBoard(rows) {
+    const source = Array.isArray(rows) ? rows.map(row => String(row)) : [];
+    if (!source.length) return "";
+    const width = Math.max(...source.map(row => row.length));
+    const emoji = {
+      " ": "⬜️",
+      "#": "⬛️",
+      "$": "🟨",
+      ".": "⭕️",
+      "*": "🟥",
+      "@": "🧍‍♂️",
+      "+": "🧍‍♂️"
+    };
+    return source
+      .map(row => row.padEnd(width, " ").split("").map(cell => emoji[cell] || "⬜️").join(""))
+      .join("\n");
+  }
+
+  function formatClockDuration(totalSeconds) {
+    const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainder = seconds % 60;
+    return hours
+      ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`
+      : `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
+
+  function formatDailyShareDuration(totalSeconds) {
+    const total = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    const parts = [];
+    if (minutes) parts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
+    if (seconds || !minutes) parts.push(`${seconds} ${seconds === 1 ? "second" : "seconds"}`);
+    return parts.join(" ");
+  }
+
+  function buildDailyShareText(puzzle, result) {
+    if (!puzzle) return "";
+    const sequence = Number(puzzle.sequence) || "";
+    const duration = formatDailyShareDuration(result.seconds);
+    const moveWord = Number(result.moves) === 1 ? "move" : "moves";
+    const puzzleLabel = String(puzzle.date) === activeDailyDateKey() ? "today's Daily Boxxy" : `Daily Boxxy #${sequence}`;
+    return [
+      `Daily Boxxy #${sequence} · ${formatDailyDate(puzzle.date, { long: true, year: true })}`,
+      `I completed ${puzzleLabel} in ${duration} & ${Number(result.moves) || 0} ${moveWord}.`,
+      "",
+      emojiDailyBoard(puzzle.layout)
+    ].join("\n");
+  }
+
+  async function copyDailyResult() {
+    const text = String(dailyShareText?.value || "");
+    if (!text) return false;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (_) {
+      try {
+        dailyShareText.focus();
+        dailyShareText.select();
+        copied = document.execCommand("copy");
+        dailyShareText.setSelectionRange(0, 0);
+      } catch (_) {}
+    }
+    if (dailyShareStatus) dailyShareStatus.textContent = copied ? "COPIED — PASTE IT ANYWHERE" : "SELECT THE TEXT AND COPY";
+    return copied;
+  }
+
+  async function shareDailyResult() {
+    const text = String(dailyShareText?.value || "");
+    if (!text) return;
+    if (dailyShareStatus) dailyShareStatus.textContent = "";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Daily Boxxy", text });
+        if (dailyShareStatus) dailyShareStatus.textContent = "SHARED";
+        return;
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+    await copyDailyResult();
+  }
+
+  function loadDailyPuzzle(puzzle = dailyPuzzleForToday(), preserveBackground = false) {
+    if (konamiShowcaseActive) { konamiShowcaseActive = false; stopKonamiMusic(); }
+    resetMouseSupportInteraction();
+    if (!puzzle || !Array.isArray(puzzle.layout) || !puzzle.layout.length) {
+      showDailyInvite(true);
+      return false;
+    }
+    stopAutoplay();
+    guidedSolveUsed = false;
+    resetGuidedSolveSecret();
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    closeLevelPicker();
+    closePackModal();
+    closeDailyInvite();
+    closeDailyArchive();
+    makerTesting = false;
+    sharedPuzzleMode = false;
+    sharedPuzzleName = "";
+    dailyMode = true;
+    dailyPuzzle = puzzle;
+    window.BOXXY_SHARED_MODE = false;
+    document.body.classList.remove("maker-testing", "shared-puzzle");
+    document.body.classList.add("daily-mode");
+    if (collectionBtn) collectionBtn.disabled = false;
+    if (makerReturnBtn) makerReturnBtn.hidden = true;
+    makerLayout = null;
+    makerGoalColours = {};
+    makerSolution = "";
+    playedRoute = "";
+    makerCompletedRoute = "";
+    if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+    levelData = {
+      sourceNumber: `daily-${String(puzzle.date)}`,
+      name: "Daily Boxxy",
+      tier: "DAILY BOXXY",
+      author: "Sam Cornwell",
+      minimum: "—",
+      pushMinimum: 0,
+      solution: String(puzzle.solution || ""),
+      layout: puzzle.layout.map(row => String(row)),
+      goalColours: puzzle.goalColours || {}
+    };
+    const parsed = parseLayout(levelData.layout, levelData.goalColours);
+    width = parsed.width;
+    height = parsed.height;
+    walls = parsed.walls;
+    floor = parsed.floor;
+    outside = parsed.outside;
+    player = [...parsed.player];
+    boxes = parsed.boxes.map(([x, y]) => ({ x, y, moving: false }));
+    goals = parsed.goals.map(goal => ({ ...goal }));
+    levelData.pushMinimum = boxes.length;
+    moves = 0;
+    pushes = 0;
+    history = [];
+    redoHistory = [];
+    facing = "front";
+    completed = false;
+    currentCheckpoint = null;
+    completeMode = "daily";
+    if (modal) modal.hidden = true;
+    setZenNextButtonVisible(false);
+    restoreStandardCompletionActions();
+    if (finalPackPicker) finalPackPicker.hidden = true;
+    if (finalPackStatus) finalPackStatus.textContent = "";
+    if (completeKicker) completeKicker.textContent = "DAILY BOXXY";
+    if (completeTitle) completeTitle.textContent = "DAILY COMPLETE";
+    updatePackCollectionLabels(activePack);
+    document.title = `Daily Boxxy #${Number(puzzle.sequence) || ""} — BOXXY`;
+    board.style.setProperty("--cols", width);
+    board.style.setProperty("--rows", height);
+    board.style.setProperty("--ratio", width / height);
+    board.style.aspectRatio = `${width} / ${height}`;
+    if (!preserveBackground) refreshBackgroundDecor(backgroundDecorBuilt);
+    scheduleBoardResize();
+    creditTitle.textContent = `DAILY BOXXY · #${Number(puzzle.sequence) || ""}`;
+    creditSub.textContent = `SAM CORNWELL · ${width}×${height} · ${boxes.length} ${boxes.length === 1 ? "BOX" : "BOXES"}`;
+    startedAt = Date.now();
+    clearInterval(timer);
+    timer = setInterval(updateTime, 250);
+    buildFloor();
+    buildVoid();
+    buildWalls();
+    buildGoals();
+    render("idle");
+    updateTime();
+    scheduleIdle();
+    if (thoughtText) thoughtText.textContent = `Daily Boxxy #${Number(puzzle.sequence) || ""}. One puzzle. One day. Good luck.`;
+    refreshLevelButtons();
+    recordLevelAttempt("daily-boxxy", String(puzzle.date || puzzle.sequence || "daily"), {
+      packName: "Daily Boxxy",
+      levelNumber: Number(puzzle.sequence) || 0,
+      levelName: String(puzzle.date || "Daily Boxxy")
+    });
+    captureBoxxyAnalytics("daily_puzzle_started", currentLevelAnalytics());
+    return true;
+  }
+
+  function loadLevel(index, preserveAutoplay = false, preserveBackground = false) {
+    if (konamiShowcaseActive && !preserveAutoplay) { konamiShowcaseActive = false; stopKonamiMusic(); }
+    resetMouseSupportInteraction();
+    dailyMode = false;
+    dailyPuzzle = null;
+    document.body.classList.remove("daily-mode");
+    if (completedPackHeading) completedPackHeading.textContent = "";
+    makerTesting = false;
+    sharedPuzzleMode = false;
+    sharedPuzzleName = "";
+    window.BOXXY_SHARED_MODE = false;
+    document.body.classList.remove("shared-puzzle");
+    if (collectionBtn) collectionBtn.disabled = false;
+    document.title = "BOXXY — Pushbox Puzzle";
+    makerLayout = null;
+    makerGoalColours = {};
+    makerSolution = "";
+    playedRoute = "";
+    makerCompletedRoute = "";
+    if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+    document.body.classList.remove("maker-testing");
+    if (makerReturnBtn) makerReturnBtn.hidden = true;
+    const requestedIndex = (index + LEVELS.length) % LEVELS.length;
+    if (window.BOXXY_DEMO?.enabled && activePack.id === PRIMARY_PACK_ID && requestedIndex >= window.BOXXY_DEMO.playableLevels) return false;
+    if (!preserveAutoplay && requestedIndex > highestUnlockedLevel) return;
+    if (!preserveAutoplay) stopAutoplay();
+    guidedSolveUsed = false;
+    resetGuidedSolveSecret();
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    levelIndex = requestedIndex;
+    localStorage.setItem(currentLevelStorageKey(), String(levelIndex));
+    if (activePack.id === "microban") localStorage.setItem("push-bauhaus-v33-level", levelIndex);
+    levelData = { ...LEVELS[levelIndex], solution: "" };
+    const parsed = parseLayout(levelData.layout, levelData.goalColours);
+    width = parsed.width;
+    height = parsed.height;
+    walls = parsed.walls;
+    floor = parsed.floor;
+    outside = parsed.outside;
+    player = [...parsed.player];
+    boxes = parsed.boxes.map(([x, y]) => ({ x, y, moving: false }));
+    goals = parsed.goals.map(goal => ({ ...goal }));
+    moves = 0;
+    pushes = 0;
+    history = [];
+    redoHistory = [];
+    facing = "front";
+    completed = false;
+    currentCheckpoint = readCurrentCheckpoint();
+    completeMode = "normal";
+    modal.hidden = true;
+    setZenNextButtonVisible(false);
+    restoreStandardCompletionActions();
+    completeCard?.classList.remove("final-complete");
+    if (finalPackPicker) finalPackPicker.hidden = true;
+    if (finalPackStatus) finalPackStatus.textContent = "";
+    updatePackCollectionLabels(activePack);
+    if (completeTitle) completeTitle.innerHTML = "PUZZLE<br>CLEARED";
+    if (nextBtnLabel) nextBtnLabel.textContent = "NEXT LEVEL";
+    if (nextBtnIcon) nextBtnIcon.textContent = "→";
+    board.style.setProperty("--cols", width);
+    board.style.setProperty("--rows", height);
+    board.style.setProperty("--ratio", width / height);
+    board.style.aspectRatio = `${width} / ${height}`;
+    if (!preserveBackground) refreshBackgroundDecor(backgroundDecorBuilt);
+    scheduleBoardResize();
+    creditTitle.textContent = activePack.id === "microban" ? `${levelData.tier} · ${levelData.name}` : levelData.name;
+    const creditedAuthor = levelData.author || activePack.author || "";
+    const measureWord = activePack.id === "microban"
+      ? `${levelData.pushMinimum} ${levelData.pushMinimum === 1 ? "PUSH" : "PUSHES"}`
+      : `${boxes.length} ${boxes.length === 1 ? "BOX" : "BOXES"}`;
+    creditSub.textContent = `${String(creditedAuthor).toUpperCase()} · ${width}×${height} · ${measureWord}`;
+    startedAt = Date.now();
+    clearInterval(timer);
+    timer = setInterval(updateTime, 250);
+    buildFloor();
+    buildVoid();
+    buildWalls();
+    buildGoals();
+    render("idle");
+    updateTime();
+    scheduleIdle();
+    showCharacterThought(null, !thoughtReady);
+    refreshLevelButtons();
+    if (!preserveAutoplay) {
+      recordLevelAttempt(activePack.id, String(levelIndex + 1), {
+        packName: String(activePack.displayName || activePack.title || activePack.id || ""),
+        levelNumber: levelIndex + 1,
+        levelName: String(levelData?.name || `Level ${levelIndex + 1}`)
+      });
+    }
+    captureBoxxyAnalytics("level_started", currentLevelAnalytics({
+      guided_solve_start: Boolean(preserveAutoplay)
+    }));
+  }
+
+  function loadMakerTest(layoutRows, attachedSolution = "", options = {}) {
+    resetMouseSupportInteraction();
+    try {
+      const shared = Boolean(options.shared);
+      const fallbackName = shared ? "Shared Puzzle" : "Custom Test";
+      const customName = String(options.name || fallbackName).trim().slice(0, 64) || fallbackName;
+      if (!Array.isArray(layoutRows) || !layoutRows.length) throw new Error("The level is empty.");
+      const cleanRows = layoutRows.map(row => String(row));
+      const parsed = parseLayout(cleanRows, options.goalColours);
+      stopAutoplay();
+      guidedSolveUsed = false;
+      closeLevelPicker();
+      resetGuidedSolveSecret();
+      blockedPushHeld = false;
+      clearTimeout(animTimer);
+      makerTesting = !shared;
+      sharedPuzzleMode = shared;
+      sharedPuzzleName = shared ? customName : "";
+      window.BOXXY_SHARED_MODE = shared;
+      makerLayout = cleanRows.slice();
+      makerGoalColours = GOAL_COLOURS?.normaliseMap?.(options.goalColours, cleanRows) || {};
+      makerSolution = String(attachedSolution || "").replace(/[^udlrUDLR]/g, "");
+      playedRoute = "";
+      makerCompletedRoute = "";
+      if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+      completeMode = "normal";
+      restoreStandardCompletionActions();
+      document.body.classList.toggle("maker-testing", !shared);
+      document.body.classList.toggle("shared-puzzle", shared);
+      if (makerReturnBtn) makerReturnBtn.hidden = shared;
+      if (collectionBtn) collectionBtn.disabled = shared;
+      if (shared && collectionName) collectionName.innerHTML = "PRIVATE<br>PUZZLE";
+      if (shared) document.title = `${customName} — BOXXY`;
+      levelData = {
+        sourceNumber: shared ? "shared" : "maker",
+        name: customName,
+        tier: shared ? "SHARED PUZZLE" : "LEVEL MAKER",
+        minimum: "—",
+        pushMinimum: parsed.boxes.length,
+        solution: makerSolution,
+        layout: cleanRows,
+        goalColours: makerGoalColours
+      };
+      width = parsed.width;
+      height = parsed.height;
+      walls = parsed.walls;
+      floor = parsed.floor;
+      outside = parsed.outside;
+      player = [...parsed.player];
+      boxes = parsed.boxes.map(([x, y]) => ({ x, y, moving: false }));
+      goals = parsed.goals.map(goal => ({ ...goal }));
+      moves = 0;
+      pushes = 0;
+      history = [];
+      redoHistory = [];
+      facing = "front";
+      completed = false;
+      currentCheckpoint = null;
+      modal.hidden = true;
+      completeCard?.classList.remove("final-complete");
+      if (finalPackPicker) finalPackPicker.hidden = true;
+      if (finalPackStatus) finalPackStatus.textContent = "";
+      board.style.setProperty("--cols", width);
+      board.style.setProperty("--rows", height);
+      board.style.setProperty("--ratio", width / height);
+      board.style.aspectRatio = `${width} / ${height}`;
+      refreshBackgroundDecor(backgroundDecorBuilt);
+      scheduleBoardResize();
+      creditTitle.textContent = shared ? customName.toUpperCase() : `LEVEL MAKER · ${customName.toUpperCase()}`;
+      creditSub.textContent = `${shared ? "SHARED PUZZLE · " : ""}${width}×${height} · ${boxes.length} ${boxes.length === 1 ? "BOX" : "BOXES"}`;
+      startedAt = Date.now();
+      clearInterval(timer);
+      timer = setInterval(updateTime, 250);
+      buildFloor();
+      buildVoid();
+      buildWalls();
+      buildGoals();
+      render("idle");
+      updateTime();
+      scheduleIdle();
+      if (thoughtText) thoughtText.textContent = shared
+        ? "A private custom puzzle shared with you. Good luck."
+        : "Test the level. The workshop is one click away.";
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error?.message || "The level could not be loaded." };
+    }
+  }
+
+  function restartMakerTest() {
+    if ((!makerTesting && !sharedPuzzleMode) || !makerLayout) return;
+    loadMakerTest(makerLayout, makerSolution, { shared: sharedPuzzleMode, name: sharedPuzzleName, goalColours: makerGoalColours });
+  }
+
+  function exitMakerTest() {
+    if (!makerTesting) return;
+    makerTesting = false;
+    sharedPuzzleMode = false;
+    sharedPuzzleName = "";
+    window.BOXXY_SHARED_MODE = false;
+    makerLayout = null;
+    makerGoalColours = {};
+    makerSolution = "";
+    document.body.classList.remove("maker-testing");
+    if (makerReturnBtn) makerReturnBtn.hidden = true;
+    loadLevel(levelIndex);
+  }
+
+  function snapshot() {
+    return {
+      player: [...player],
+      boxes: copyBoxes(boxes),
+      moves,
+      pushes,
+      facing,
+      route: playedRoute
+    };
+  }
+
+  function blocked(x, y) {
+    return !floor.has(key(x, y));
+  }
+
+  function boxIndex(x, y) {
+    return boxes.findIndex(box => box.x === x && box.y === y);
+  }
+
+  function releaseBlockedPush() {
+    if (!blockedPushHeld) return;
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    render("idle");
+    scheduleIdle();
+  }
+
+  function move(dx, dy, holdBlocked = false, fromAutoplay = false, facingOverride = "") {
+    if (mouseSupportBusy && !mouseSupportExecutingStep) stopMouseSupportRoute();
+    if (!mouseSupportExecutingStep && mouseSupportSelectedBoxIndex >= 0) clearMouseSupportOverlay();
+    if (completed || (autoplayRunning && !fromAutoplay)) return;
+    ensureAudio();
+    clearTimeout(animTimer);
+    const previousPlayer = [...player];
+    boardStepMotion = null;
+    const attemptedFacing = DELTA_TO_FACING(dx, dy);
+    const nx = player[0] + dx;
+    const ny = player[1] + dy;
+
+    if (blocked(nx, ny)) {
+      facing = facingOverride || attemptedFacing;
+      blockedPushHeld = holdBlocked;
+      sfx.bump();
+      render("pushing");
+      scheduleIdle();
+      if (!holdBlocked) animTimer = setTimeout(() => render("idle"), scaledBoxxyDelay(180));
+      return;
+    }
+
+    const index = boxIndex(nx, ny);
+    if (index >= 0) {
+      const bx = nx + dx;
+      const by = ny + dy;
+      if (blocked(bx, by) || boxIndex(bx, by) >= 0) {
+        facing = facingOverride || attemptedFacing;
+        blockedPushHeld = holdBlocked;
+        sfx.bump();
+        render("pushing");
+        scheduleIdle();
+        if (!holdBlocked) animTimer = setTimeout(() => render("idle"), scaledBoxxyDelay(180));
+        return;
+      }
+      blockedPushHeld = false;
+      redoHistory = [];
+      history.push(snapshot());
+      boxes.forEach(box => { box.moving = false; });
+      const movedBoxFromX = boxes[index].x;
+      const movedBoxFromY = boxes[index].y;
+      boxes[index].x = bx;
+      boxes[index].y = by;
+      boxes[index].moving = true;
+      player = [nx, ny];
+      boardStepMotion = {
+        type: "push",
+        fromX: previousPlayer[0], fromY: previousPlayer[1],
+        toX: nx, toY: ny,
+        boxFromX: movedBoxFromX, boxFromY: movedBoxFromY,
+        boxToX: bx, boxToY: by
+      };
+      moves++;
+      pushes++;
+      if (!fromAutoplay) {
+        addLifetimeStat(ALL_TIME_STEPS_KEY);
+        addLifetimeStat(ALL_TIME_PUSHES_KEY);
+      }
+      facing = facingOverride || attemptedFacing;
+      sfx.push();
+      if (isGoal(bx, by)) sfx.goal();
+      render("pushing");
+    } else {
+      blockedPushHeld = false;
+      redoHistory = [];
+      history.push(snapshot());
+      boxes.forEach(box => { box.moving = false; });
+      player = [nx, ny];
+      boardStepMotion = {
+        type: "walk",
+        fromX: previousPlayer[0], fromY: previousPlayer[1],
+        toX: nx, toY: ny
+      };
+      moves++;
+      if (!fromAutoplay) addLifetimeStat(ALL_TIME_STEPS_KEY);
+      facing = facingOverride || attemptedFacing;
+      sfx.walk();
+      render("walking");
+    }
+
+    playedRoute += DELTA_TO_CODE(dx, dy);
+    scheduleIdle();
+    animTimer = setTimeout(() => render("idle"), scaledBoxxyDelay(180));
+    if (solved()) finish();
+  }
+
+  function solved() {
+    return boxes.every(box => isGoal(box.x, box.y));
+  }
+
+  function finish() {
+    blockedPushHeld = false;
+    completed = true;
+    clearTimeout(animTimer);
+    clearInterval(timer);
+    if (!makerTesting && !sharedPuzzleMode && !dailyMode) clearCurrentCheckpoint();
+
+    if (dailyMode && dailyPuzzle) {
+      const completionSeconds = elapsedLevelSeconds();
+      recordDailyCompletion(dailyPuzzle, {
+        moves,
+        pushes,
+        seconds: completionSeconds,
+        completedAt: Date.now()
+      });
+      const streakResult = awardDailyStreakForCompletion(dailyPuzzle.date);
+      completeMode = "daily";
+      completionPackContext = null;
+      hidePackCompletionStats();
+      hidePackStarAward();
+      restoreStandardCompletionActions();
+      completeCard?.classList.add("daily-complete");
+      if (finalPackPicker) finalPackPicker.hidden = true;
+      if (finalPackStatus) finalPackStatus.textContent = "";
+      if (completeKicker) completeKicker.textContent = `DAILY BOXXY #${Number(dailyPuzzle.sequence) || ""}`;
+      if (completeTitle) completeTitle.textContent = "DAILY COMPLETE";
+      if (completedPackHeading) completedPackHeading.textContent = formatDailyDate(dailyPuzzle.date, { weekday: true, long: true, year: true });
+      if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+      let streakMessage;
+      if (streakResult.changed) {
+        streakMessage = `Your Daily Boxxy streak is now ${streakResult.count}.`;
+      } else if (String(dailyPuzzle.date) === activeDailyDateKey()) {
+        streakMessage = `Your Daily Boxxy streak remains ${streakResult.count}.`;
+      } else {
+        streakMessage = `Historical Daily Boxxys do not change your streak. Your current streak is ${streakResult.count}.`;
+      }
+      completeText.textContent = `Completed in ${formatClockDuration(completionSeconds)} and ${moves} ${moves === 1 ? "move" : "moves"}. ${streakMessage}`;
+      if (dailyShareText) dailyShareText.value = buildDailyShareText(dailyPuzzle, { seconds: completionSeconds, moves });
+      if (dailySharePanel) dailySharePanel.hidden = false;
+      if (dailyShareStatus) dailyShareStatus.textContent = "";
+      setCompletionActionMode("daily");
+      updateDailyStreak();
+      updateDailyQuotePrompt();
+      refreshLevelButtons();
+      renderDailyArchive();
+      captureBoxxyAnalytics("daily_puzzle_completed", currentLevelAnalytics({
+        moves: Number(moves),
+        pushes: Number(pushes),
+        duration_seconds: completionSeconds,
+        streak_days: streakResult.count,
+        streak_incremented: streakResult.changed
+      }));
+    } else if (sharedPuzzleMode) {
+      completeMode = "shared";
+      completionPackContext = null;
+      hidePackCompletionStats();
+      restoreStandardCompletionActions();
+      if (finalPackPicker) finalPackPicker.hidden = true;
+      if (finalPackStatus) finalPackStatus.textContent = "";
+      if (completeKicker) completeKicker.textContent = konamiShowcaseActive ? "SECRET LEVEL" : "PRIVATE PUZZLE";
+      if (completeTitle) completeTitle.innerHTML = "PUZZLE<br>CLEARED";
+      if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+      completeText.textContent = konamiShowcaseActive
+        ? `Konami solved in ${moves} moves and ${pushes} pushes.`
+        : `${sharedPuzzleName || "Shared puzzle"} solved in ${moves} ${moves === 1 ? "move" : "moves"} and ${pushes} ${pushes === 1 ? "push" : "pushes"}.`;
+      if (nextBtnLabel) nextBtnLabel.textContent = "PLAY AGAIN";
+      if (nextBtnIcon) nextBtnIcon.textContent = "↻";
+    } else if (makerTesting) {
+      const solvedWithGuidedRoute = autoplayRunning || guidedSolveUsed;
+      const capturedRoute = String(playedRoute || "").replace(/[^UDLR]/gi, "").toUpperCase();
+      const previousRoute = String(makerSolution || "").replace(/[^UDLR]/gi, "").toUpperCase();
+      const moveText = `${moves} ${moves === 1 ? "move" : "moves"}`;
+      const pushText = `${pushes} ${pushes === 1 ? "push" : "pushes"}`;
+      makerCompletedRoute = !solvedWithGuidedRoute ? capturedRoute : "";
+      completeMode = "maker";
+      completionPackContext = null;
+      hidePackCompletionStats();
+      restoreStandardCompletionActions();
+      if (finalPackPicker) finalPackPicker.hidden = true;
+      if (finalPackStatus) finalPackStatus.textContent = "";
+      if (completeKicker) completeKicker.textContent = "LEVEL MAKER";
+      if (completeTitle) completeTitle.innerHTML = solvedWithGuidedRoute ? "GUIDED<br>SOLVE" : "TEST<br>COMPLETE";
+      if (makerApplySolveBtn) makerApplySolveBtn.hidden = true;
+
+      if (solvedWithGuidedRoute) {
+        completeText.textContent = `The attached guided solve completed the custom level in ${moveText} and ${pushText}.`;
+      } else if (capturedRoute && !previousRoute) {
+        makerSolution = capturedRoute;
+        if (levelData) levelData.solution = capturedRoute;
+        window.dispatchEvent(new CustomEvent("boxxy-maker-solution-found", {
+          detail: { route: capturedRoute, moves, pushes, automatic: true }
+        }));
+        completeText.textContent = `Custom level solved in ${moveText} and ${pushText}. Your moves have been added as its guided solve.`;
+      } else if (capturedRoute && capturedRoute !== previousRoute) {
+        completeText.textContent = `Custom level solved in ${moveText} and ${pushText}. Apply this route to replace the puzzle's current guided solve.`;
+        if (makerApplySolveBtn) makerApplySolveBtn.hidden = false;
+      } else {
+        completeText.textContent = `Custom level solved in ${moveText} and ${pushText}. This matches the attached guided solve.`;
+      }
+      if (nextBtnLabel) nextBtnLabel.textContent = "BACK TO MAKER";
+      if (nextBtnIcon) nextBtnIcon.textContent = "←";
+    } else {
+      const solvedWithWalkthrough = autoplayRunning || guidedSolveUsed;
+      const learnedRoute = "";
+      const packsWereUnlocked = additionalPacksUnlocked();
+      const bestKey = currentBestStorageKey(levelData);
+      const oldBest = Number(readBest(levelData) || 0);
+      const firstCompletion = !completedLevels.has(levelIndex);
+      const completionDurationSeconds = elapsedLevelSeconds();
+      const isNewBest = !solvedWithWalkthrough && (!oldBest || moves < oldBest);
+      if (isNewBest) localStorage.setItem(bestKey, moves);
+      recordLevelCompletionStats(activePack, levelIndex, {
+        moves,
+        pushes,
+        seconds: completionDurationSeconds,
+        guided: solvedWithWalkthrough,
+        completedAt: Date.now()
+      });
+
+      completedLevels.add(levelIndex);
+      if (solvedWithWalkthrough) assistedLevels.add(levelIndex);
+      else assistedLevels.delete(levelIndex);
+      highestUnlockedLevel = Math.max(highestUnlockedLevel, Math.min(levelIndex + 1, window.BOXXY_DEMO?.enabled ? window.BOXXY_DEMO.playableLevels - 1 : LEVELS.length - 1));
+      saveLevelProgress();
+      refreshLevelButtons();
+      captureBoxxyAnalytics("level_completed", currentLevelAnalytics({
+        moves: Number(moves),
+        pushes: Number(pushes),
+        duration_seconds: completionDurationSeconds,
+        first_completion: firstCompletion,
+        guided_solve: Boolean(solvedWithWalkthrough),
+        new_best: Boolean(isNewBest),
+        previous_best_moves: oldBest || null,
+        pack_completed: levelIndex === LEVELS.length - 1
+      }));
+
+      const demoFinished = Boolean(window.BOXXY_DEMO?.enabled && activePack.id === PRIMARY_PACK_ID && levelIndex === window.BOXXY_DEMO.playableLevels - 1);
+      if (demoFinished) {
+        completeMode = "demo-final";
+        completionPackContext = null;
+        hidePackCompletionStats();
+        hidePackStarAward();
+        restoreStandardCompletionActions();
+        completeCard?.classList.remove("final-complete");
+        if (finalPackPicker) finalPackPicker.hidden = true;
+        if (finalPackStatus) finalPackStatus.textContent = "";
+        if (completeKicker) completeKicker.textContent = "BOXXY DEMO";
+        if (completedPackHeading) completedPackHeading.textContent = "";
+        if (completeTitle) completeTitle.innerHTML = "ENJOYING<br>BOXXY?";
+        completeText.textContent = "Play the rest of the level pack at Boxxy.io. It’s free and has no ads.";
+        if (nextBtnLabel) nextBtnLabel.textContent = "PLAY AT BOXXY.IO";
+        if (nextBtnIcon) nextBtnIcon.textContent = "→";
+      } else if (levelIndex === LEVELS.length - 1) {
+        const canUnlockAdditionalPacks = UNLOCK_SOURCE_PACK_IDS.has(activePack.id);
+        const unlockedAdditionalPacksNow = canUnlockAdditionalPacks && !packsWereUnlocked;
+        if (canUnlockAdditionalPacks) localStorage.setItem(ADDITIONAL_PACKS_UNLOCK_KEY, "true");
+        completeMode = "final";
+        completionPackContext = activePack;
+        completeCard?.classList.add("final-complete");
+        if (completeKicker) completeKicker.textContent = "CONGRATULATIONS";
+        if (completeTitle) completeTitle.textContent = "WELL DONE";
+        if (completedPackHeading) completedPackHeading.textContent = String(activePack.displayName || activePack.title || "");
+        completeText.textContent = "";
+        showPackStarAward(activePack);
+        renderPackCompletionStats(activePack, false);
+        buildPackSelectors(activePack.id);
+        if (finalPackPicker) finalPackPicker.hidden = false;
+        if (finalPackStatus) finalPackStatus.textContent = solvedWithWalkthrough ? "Guided-solve completions are shown in yellow in the level list." : "";
+        configureFinalCompletionActions(activePack);
+      } else {
+        completeMode = "normal";
+        completionPackContext = null;
+        hidePackCompletionStats();
+        hidePackStarAward();
+        restoreStandardCompletionActions();
+        completeCard?.classList.remove("final-complete");
+        if (finalPackPicker) finalPackPicker.hidden = true;
+        if (finalPackStatus) finalPackStatus.textContent = solvedWithWalkthrough ? "Guided-solve completions are marked yellow in the level list." : "";
+        if (completeKicker) completeKicker.textContent = packCollectionLabel(activePack).toUpperCase();
+        if (completedPackHeading) completedPackHeading.textContent = "";
+        if (completeTitle) completeTitle.innerHTML = solvedWithWalkthrough ? "GUIDED<br>SOLVE" : "PUZZLE<br>CLEARED";
+        const statedMinimum = Number(levelData.minimum);
+        let summary;
+        if (Number.isFinite(statedMinimum) && statedMinimum > 0) {
+          const difference = moves - statedMinimum;
+          summary = difference === 0
+            ? `Perfect route: ${moves} moves and ${pushes} pushes.`
+            : `Solved in ${moves} moves and ${pushes} pushes — ${difference} over the minimum.`;
+        } else {
+          summary = `Solved in ${moves} moves and ${pushes} pushes.`;
+        }
+        completeText.textContent = solvedWithWalkthrough
+          ? `${summary} This level is now counted as completed, and its button will appear in yellow.`
+          : summary;
+        if (nextBtnLabel) nextBtnLabel.textContent = "NEXT LEVEL";
+        if (nextBtnIcon) nextBtnIcon.textContent = "→";
+      }
+    }
+
+    const grandCelebrationPack = completeMode === "final" ? (completionPackContext || activePack) : null;
+    showRandomCompletionSprite();
+    burst();
+    sfx.finish();
+    setTimeout(() => {
+      setZenNextButtonVisible(false);
+      modal.hidden = false;
+      render("idle");
+      // Move keyboard focus into the completion dialog. Without this, a control
+      // behind the modal (for example RESTART) can remain focused and Enter/Space
+      // can activate it instead of advancing to the next level.
+      if (completeMode === "normal" || completeMode === "demo-final") {
+        requestAnimationFrame(() => nextBtn?.focus?.({ preventScroll: true }));
+      }
+      if (grandCelebrationPack) {
+        renderPackCompletionStats(grandCelebrationPack, true);
+        grandBurst(grandCelebrationPack);
+      }
+    }, 500);
+  }
+
+  function burst() {
+    celebration.innerHTML = "";
+    const colors = currentTheme === "ink"
+      ? ["#c49322", "#2d2822", "#9b8d78", "#eee5d1"]
+      : ["#db3b27", "#e5b32a", "#20539a", "#171719"];
+    for (let i = 0; i < 52; i++) {
+      const confetti = document.createElement("i");
+      confetti.className = "confetti";
+      confetti.style.left = "50%";
+      confetti.style.top = "50%";
+      confetti.style.background = colors[i % colors.length];
+      confetti.style.setProperty("--dx", `${(Math.random() - .5) * 650}px`);
+      confetti.style.setProperty("--dy", `${(Math.random() - .5) * 550}px`);
+      celebration.appendChild(confetti);
+    }
+    setTimeout(() => { celebration.innerHTML = ""; }, 1400);
+  }
+
+  function grandBurst(pack = activePack) {
+    if (!grandCelebration) return;
+    grandCelebration.innerHTML = "";
+    grandCelebration.hidden = false;
+    const accent = packAccentColour(pack);
+    const colors = [accent, "#e5b32a", "#20539a", "#db3b27", "#f7f0e5", "#2f8f5b"];
+    const origins = [
+      [14, 22, 0], [86, 20, 120], [23, 70, 250],
+      [78, 68, 380], [50, 12, 520], [50, 82, 690]
+    ];
+
+    origins.forEach(([x, y, delay], fireworkIndex) => {
+      const firework = document.createElement("span");
+      firework.className = "grand-firework";
+      firework.style.left = `${x}%`;
+      firework.style.top = `${y}%`;
+      firework.style.setProperty("--ring-colour", colors[fireworkIndex % colors.length]);
+      firework.style.setProperty("--firework-delay", `${delay}ms`);
+      for (let i = 0; i < 18; i++) {
+        const spark = document.createElement("i");
+        const angle = (Math.PI * 2 * i / 18) + (Math.random() - .5) * .14;
+        const distance = 82 + Math.random() * 105;
+        spark.style.setProperty("--tx", `${Math.cos(angle) * distance}px`);
+        spark.style.setProperty("--ty", `${Math.sin(angle) * distance}px`);
+        spark.style.setProperty("--spark-colour", colors[(i + fireworkIndex) % colors.length]);
+        spark.style.setProperty("--spark-delay", `${delay + Math.random() * 90}ms`);
+        firework.appendChild(spark);
+      }
+      grandCelebration.appendChild(firework);
+    });
+
+    for (let i = 0; i < 150; i++) {
+      const piece = document.createElement("i");
+      piece.className = "grand-confetti";
+      piece.style.left = `${Math.random() * 100}%`;
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty("--confetti-delay", `${Math.random() * 950}ms`);
+      piece.style.setProperty("--confetti-duration", `${1700 + Math.random() * 1500}ms`);
+      piece.style.setProperty("--confetti-drift", `${(Math.random() - .5) * 360}px`);
+      piece.style.setProperty("--confetti-spin", `${540 + Math.random() * 1080}deg`);
+      piece.style.width = `${6 + Math.random() * 9}px`;
+      piece.style.height = `${10 + Math.random() * 18}px`;
+      grandCelebration.appendChild(piece);
+    }
+
+    window.setTimeout(() => {
+      grandCelebration.innerHTML = "";
+      grandCelebration.hidden = true;
+    }, 4300);
+  }
+
+  function undo() {
+    if (mouseSupportBusy) stopMouseSupportRoute();
+    clearMouseSupportOverlay();
+    if (autoplayRunning || !history.length || completed) return;
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    redoHistory.push(snapshot());
+    const state = history.pop();
+    player = [...state.player];
+    boxes = copyBoxes(state.boxes);
+    boxes.forEach(box => { box.moving = false; });
+    moves = state.moves;
+    pushes = state.pushes;
+    facing = state.facing;
+    playedRoute = String(state.route || "");
+    render("idle");
+    scheduleIdle();
+  }
+
+  function redo() {
+    if (mouseSupportBusy) stopMouseSupportRoute();
+    clearMouseSupportOverlay();
+    if (autoplayRunning || !redoHistory.length || completed) return;
+    blockedPushHeld = false;
+    clearTimeout(animTimer);
+    history.push(snapshot());
+    const state = redoHistory.pop();
+    player = [...state.player];
+    boxes = copyBoxes(state.boxes);
+    boxes.forEach(box => { box.moving = false; });
+    moves = state.moves;
+    pushes = state.pushes;
+    facing = state.facing;
+    playedRoute = String(state.route || "");
+    render("idle");
+    scheduleIdle();
+  }
+
+  function renderLevelPickerButton(button, pack, level, index, state) {
+    const showPreview = state.completed || state.current;
+    button.replaceChildren();
+    button.classList.toggle("has-thumbnail", showPreview);
+    if (showPreview) {
+      const art = document.createElement("span");
+      art.className = "level-thumb-art";
+      const canvas = document.createElement("canvas");
+      canvas.className = "level-thumb-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      art.appendChild(canvas);
+      const badge = document.createElement("span");
+      badge.className = "level-thumb-number";
+      badge.textContent = String(index + 1);
+      art.appendChild(badge);
+
+      if (state.current || state.assisted) {
+        const stateBadge = document.createElement("span");
+        stateBadge.className = "level-thumb-state";
+        stateBadge.textContent = state.current ? "CURRENT" : "ASSISTED";
+        art.appendChild(stateBadge);
+      }
+
+      const record = state.completed && state.stats && typeof state.stats === "object"
+        ? state.stats
+        : state.current && state.liveStats && typeof state.liveStats === "object"
+          ? state.liveStats
+          : null;
+      const stats = document.createElement("span");
+      stats.className = "level-thumb-stats";
+
+      const movesStat = document.createElement("span");
+      const movesLabel = document.createElement("small");
+      movesLabel.textContent = "MOVES";
+      const movesValue = document.createElement("strong");
+      movesValue.textContent = record && Number.isFinite(Number(record.moves))
+        ? String(Math.max(0, Math.round(Number(record.moves))))
+        : "—";
+      movesStat.append(movesLabel, movesValue);
+
+      const timeStat = document.createElement("span");
+      const timeLabel = document.createElement("small");
+      timeLabel.textContent = "TIME";
+      const timeValue = document.createElement("strong");
+      timeValue.textContent = record && Number.isFinite(Number(record.seconds))
+        ? formatClockDuration(Math.max(0, Number(record.seconds)))
+        : "—";
+      timeStat.append(timeLabel, timeValue);
+
+      stats.append(movesStat, timeStat);
+      button.append(art, stats);
+      drawLevelThumbnail(canvas, level);
+      return;
+    }
+
+    const number = document.createElement("strong");
+    number.className = "level-locked-number";
+    number.textContent = String(index + 1);
+    const label = document.createElement("span");
+    label.className = "level-locked-label";
+    label.textContent = state.locked ? "LOCKED" : "AVAILABLE";
+    button.append(number, label);
+  }
+
+  function buildLevelButtons(pack = levelPickerPack || activePack) {
+    if (!levelButtons) return;
+    levelPickerPack = pack && Array.isArray(pack.levels) ? pack : activePack;
+    const pickerPack = levelPickerPack;
+    levelButtons.dataset.packId = pickerPack.id;
+    levelButtons.innerHTML = "";
+    if (levelPickerTitle) levelPickerTitle.textContent = `${String(pickerPack.displayName || pickerPack.title || "CHOOSE").toUpperCase()} LEVELS`;
+
+    if (!window.BOXXY_DEMO?.enabled) {
+    const dailyButton = document.createElement("button");
+      dailyButton.type = "button";
+      dailyButton.className = "daily-level-option";
+      dailyButton.dataset.dailyLevel = "true";
+      dailyButton.innerHTML = '<strong>BOXXY DAILY</strong><span>TODAY</span>';
+      dailyButton.addEventListener("click", () => {
+        const puzzle = dailyPuzzleForToday();
+        if (!puzzle) {
+          showDailyInvite(true);
+          return;
+        }
+        closeLevelPicker();
+        loadDailyPuzzle(puzzle);
+      });
+      levelButtons.appendChild(dailyButton);
+    }
+
+    pickerPack.levels.forEach((level, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "level-thumbnail-card";
+      button.dataset.levelIndex = String(index);
+      button.dataset.packId = pickerPack.id;
+      button.addEventListener("click", () => activatePackLevel(pickerPack.id, index));
+      levelButtons.appendChild(button);
+    });
+    refreshLevelButtons();
+  }
+
+  const MOUSE_SUPPORT_DIRECTIONS = Object.freeze([
+    Object.freeze({ dx: 0, dy: -1, code: "U" }),
+    Object.freeze({ dx: -1, dy: 0, code: "L" }),
+    Object.freeze({ dx: 1, dy: 0, code: "R" }),
+    Object.freeze({ dx: 0, dy: 1, code: "D" })
+  ]);
+  const MOUSE_SUPPORT_STEP_MS = 68;
+  const MOUSE_SUPPORT_MAX_STATES = 6000;
+
+  function resetMouseSupportEasterEgg() {
+    mouseSupportClickCount = 0;
+    mouseSupportArmed = false;
+    clearTimeout(mouseSupportResetTimer);
+    mouseSupportResetTimer = null;
+  }
+
+  function registerMouseSupportClick() {
+    if (!desktopEasterEggAvailable() || firstPersonMode) return;
+    mouseSupportClickCount += 1;
+    clearTimeout(mouseSupportResetTimer);
+    mouseSupportResetTimer = setTimeout(resetMouseSupportEasterEgg, 10000);
+    if (mouseSupportClickCount >= 5) mouseSupportArmed = true;
+  }
+
+  function closeMouseSupportModal() {
+    if (mouseSupportModal) mouseSupportModal.hidden = true;
+    board?.focus?.({ preventScroll: true });
+  }
+
+  function openMouseSupportModal() {
+    if (!desktopEasterEggAvailable() || !mouseSupportModal) return;
+    resetMouseSupportEasterEgg();
+    mouseSupportModal.hidden = false;
+    mouseSupportEnableBtn?.focus?.({ preventScroll: true });
+  }
+
+  function clearMouseSupportOverlay() {
+    mouseSupportSelectedBoxIndex = -1;
+    mouseSupportPlans = new Map();
+    if (mouseSupportLayer) {
+      mouseSupportLayer.replaceChildren();
+      mouseSupportLayer.hidden = true;
+    }
+  }
+
+  function stopMouseSupportRoute({ quiet = true } = {}) {
+    clearTimeout(mouseSupportRouteTimer);
+    mouseSupportRouteTimer = null;
+    const wasBusy = mouseSupportBusy;
+    mouseSupportBusy = false;
+    mouseSupportExecutingStep = false;
+    document.body.classList.remove("mouse-support-busy");
+    if (wasBusy && !quiet) showCharacterThought("Mouse route stopped. Continue normally or click another square.", true);
+  }
+
+  function resetMouseSupportInteraction() {
+    stopMouseSupportRoute();
+    clearMouseSupportOverlay();
+  }
+
+  function enableMouseSupport() {
+    if (!desktopEasterEggAvailable() || settingsTouchDevice()) return;
+    setSettingsMouseSupport(true);
+    closeMouseSupportModal();
+    showCharacterThought("Mouse support enabled. Click a square to walk, or click a box to see its destinations.", true);
+  }
+
+  function mouseSupportBlockedSet(excludedBoxIndex = -1, selectedBoxPosition = null) {
+    const blockedCells = new Set();
+    boxes.forEach((box, index) => {
+      if (index !== excludedBoxIndex) blockedCells.add(key(box.x, box.y));
+    });
+    if (selectedBoxPosition) blockedCells.add(key(selectedBoxPosition.x, selectedBoxPosition.y));
+    return blockedCells;
+  }
+
+  function mouseSupportWalkingRoute(start, target, blockedCells = new Set()) {
+    const [startX, startY] = start;
+    const [targetX, targetY] = target;
+    const startKey = key(startX, startY);
+    const targetKey = key(targetX, targetY);
+    if (!floor.has(startKey) || !floor.has(targetKey) || blockedCells.has(targetKey)) return null;
+    if (startKey === targetKey) return "";
+
+    const queue = [[startX, startY]];
+    const previous = new Map([[startKey, null]]);
+    let head = 0;
+    while (head < queue.length) {
+      const [x, y] = queue[head++];
+      for (const direction of MOUSE_SUPPORT_DIRECTIONS) {
+        const nx = x + direction.dx;
+        const ny = y + direction.dy;
+        const nextKey = key(nx, ny);
+        if (previous.has(nextKey) || !floor.has(nextKey) || blockedCells.has(nextKey)) continue;
+        previous.set(nextKey, { previousKey: key(x, y), code: direction.code });
+        if (nextKey === targetKey) {
+          const route = [];
+          let cursor = targetKey;
+          while (cursor !== startKey) {
+            const step = previous.get(cursor);
+            if (!step) return null;
+            route.push(step.code);
+            cursor = step.previousKey;
+          }
+          return route.reverse().join("");
+        }
+        queue.push([nx, ny]);
+      }
+    }
+    return null;
+  }
+
+  function mouseSupportBoxDestinationPlans(selectedIndex) {
+    const selected = boxes[selectedIndex];
+    if (!selected) return new Map();
+    const fixedBoxes = mouseSupportBlockedSet(selectedIndex);
+    const initialState = {
+      boxX: selected.x,
+      boxY: selected.y,
+      playerX: player[0],
+      playerY: player[1],
+      route: "",
+      pushes: 0
+    };
+    const queue = [initialState];
+    const visited = new Set([`${selected.x},${selected.y}|${player[0]},${player[1]}`]);
+    const plans = new Map();
+    let head = 0;
+
+    while (head < queue.length && visited.size <= MOUSE_SUPPORT_MAX_STATES) {
+      const state = queue[head++];
+      for (const direction of MOUSE_SUPPORT_DIRECTIONS) {
+        const destinationX = state.boxX + direction.dx;
+        const destinationY = state.boxY + direction.dy;
+        const behindX = state.boxX - direction.dx;
+        const behindY = state.boxY - direction.dy;
+        const destinationKey = key(destinationX, destinationY);
+        const behindKey = key(behindX, behindY);
+        if (!floor.has(destinationKey) || fixedBoxes.has(destinationKey)) continue;
+        if (!floor.has(behindKey) || fixedBoxes.has(behindKey)) continue;
+
+        const walkingBlocks = new Set(fixedBoxes);
+        walkingBlocks.add(key(state.boxX, state.boxY));
+        const walkingRoute = mouseSupportWalkingRoute(
+          [state.playerX, state.playerY],
+          [behindX, behindY],
+          walkingBlocks
+        );
+        if (walkingRoute === null) continue;
+
+        const route = `${state.route}${walkingRoute}${direction.code}`;
+        const nextState = {
+          boxX: destinationX,
+          boxY: destinationY,
+          playerX: state.boxX,
+          playerY: state.boxY,
+          route,
+          pushes: state.pushes + 1
+        };
+        const stateKey = `${nextState.boxX},${nextState.boxY}|${nextState.playerX},${nextState.playerY}`;
+        if (visited.has(stateKey)) continue;
+        visited.add(stateKey);
+        queue.push(nextState);
+
+        const existing = plans.get(destinationKey);
+        if (!existing || nextState.pushes < existing.pushes ||
+            (nextState.pushes === existing.pushes && route.length < existing.route.length)) {
+          plans.set(destinationKey, { route, pushes: nextState.pushes });
+        }
+      }
+    }
+    return plans;
+  }
+
+  function renderMouseSupportOverlay() {
+    if (!mouseSupportLayer) return;
+    mouseSupportLayer.replaceChildren();
+    if (!mouseSupportEnabled || mouseSupportSelectedBoxIndex < 0) {
+      mouseSupportLayer.hidden = true;
+      return;
+    }
+    const selected = boxes[mouseSupportSelectedBoxIndex];
+    if (!selected) {
+      clearMouseSupportOverlay();
+      return;
+    }
+
+    const selectedMarker = document.createElement("span");
+    selectedMarker.className = "mouse-support-cell mouse-support-selected";
+    selectedMarker.style.cssText = posStyle(selected.x, selected.y, 0);
+    mouseSupportLayer.appendChild(selectedMarker);
+
+    for (const [destinationKey, plan] of mouseSupportPlans) {
+      const [x, y] = destinationKey.split(",").map(Number);
+      const marker = document.createElement("span");
+      marker.className = `mouse-support-cell mouse-support-destination${isGoal(x, y) ? " is-goal" : ""}`;
+      marker.style.cssText = posStyle(x, y, 0);
+      marker.dataset.pushes = String(plan.pushes || 1);
+      mouseSupportLayer.appendChild(marker);
+    }
+    mouseSupportLayer.hidden = false;
+  }
+
+  function selectMouseSupportBox(index) {
+    stopMouseSupportRoute();
+    mouseSupportSelectedBoxIndex = index;
+    mouseSupportPlans = mouseSupportBoxDestinationPlans(index);
+    renderMouseSupportOverlay();
+    if (mouseSupportPlans.size) {
+      showCharacterThought("Click a highlighted square to move this box there.", true);
+    } else {
+      showCharacterThought("I cannot reach a legal pushing position for that box.", true);
+    }
+  }
+
+  function boardCellFromPointer(event) {
+    if (!board || !width || !height) return null;
+    const rect = board.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const relativeX = event.clientX - rect.left;
+    const relativeY = event.clientY - rect.top;
+    if (relativeX < 0 || relativeY < 0 || relativeX >= rect.width || relativeY >= rect.height) return null;
+    return [
+      Math.max(0, Math.min(width - 1, Math.floor(relativeX / rect.width * width))),
+      Math.max(0, Math.min(height - 1, Math.floor(relativeY / rect.height * height)))
+    ];
+  }
+
+  function runMouseSupportRoute(route, description = "Walking there.") {
+    const cleanRoute = String(route || "").replace(/[^UDLR]/gi, "").toUpperCase();
+    if (!cleanRoute || completed || autoplayRunning || firstPersonMode) return false;
+    stopMouseSupportRoute();
+    clearMouseSupportOverlay();
+    mouseSupportBusy = true;
+    document.body.classList.add("mouse-support-busy");
+    showCharacterThought(description, true);
+    let stepIndex = 0;
+
+    const playNext = () => {
+      if (!mouseSupportBusy) return;
+      if (completed || autoplayRunning || firstPersonMode || stepIndex >= cleanRoute.length) {
+        stopMouseSupportRoute();
+        return;
+      }
+      const delta = CODE_TO_DELTA[cleanRoute[stepIndex++]];
+      if (!delta) {
+        mouseSupportRouteTimer = setTimeout(playNext, 0);
+        return;
+      }
+      const beforeMoves = moves;
+      mouseSupportExecutingStep = true;
+      try {
+        move(delta[0], delta[1], false, true);
+      } finally {
+        mouseSupportExecutingStep = false;
+      }
+      if (moves === beforeMoves) {
+        stopMouseSupportRoute();
+        showCharacterThought("That route is no longer clear. Choose another square.", true);
+        return;
+      }
+      if (completed || stepIndex >= cleanRoute.length) {
+        stopMouseSupportRoute();
+        return;
+      }
+      mouseSupportRouteTimer = setTimeout(playNext, scaledBoxxyDelay(MOUSE_SUPPORT_STEP_MS));
+    };
+
+    mouseSupportRouteTimer = setTimeout(playNext, 24);
+    return true;
+  }
+
+  function handleMouseSupportBoardClick(event) {
+    if (!mouseSupportEnabled || !desktopEasterEggAvailable() || firstPersonMode || autoplayRunning || completed) return;
+    if (event.button !== 0 || Date.now() < mouseSupportIgnoreClickUntil) return;
+    const cell = boardCellFromPointer(event);
+    if (!cell) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (mouseSupportBusy) {
+      stopMouseSupportRoute({ quiet: false });
+      return;
+    }
+
+    const [x, y] = cell;
+    const cellKey = key(x, y);
+    if (!floor.has(cellKey)) {
+      clearMouseSupportOverlay();
+      showCharacterThought("That square is outside the puzzle floor.", true);
+      return;
+    }
+
+    const clickedBoxIndex = boxIndex(x, y);
+    if (clickedBoxIndex >= 0) {
+      selectMouseSupportBox(clickedBoxIndex);
+      return;
+    }
+
+    const boxPlan = mouseSupportPlans.get(cellKey);
+    if (mouseSupportSelectedBoxIndex >= 0 && boxPlan?.route) {
+      runMouseSupportRoute(boxPlan.route, `Moving the box there in ${boxPlan.pushes} ${boxPlan.pushes === 1 ? "push" : "pushes"}.`);
+      return;
+    }
+
+    clearMouseSupportOverlay();
+    const route = mouseSupportWalkingRoute(player, [x, y], mouseSupportBlockedSet());
+    if (route === null) {
+      showCharacterThought("I cannot walk to that square from here.", true);
+      return;
+    }
+    if (!route) return;
+    runMouseSupportRoute(route, "Taking the shortest clear route.");
+  }
+
+  function desktopEasterEggAvailable() { return false;
+  }
+
+  function resetGuidedSolveSecret() {
+    guidedSolveSecretIndex = 0;
+    clearTimeout(guidedSolveSecretTimer);
+    guidedSolveSecretTimer = null;
+  }
+
+  function handleGuidedSolveSecret(event) {
+    if (!desktopEasterEggAvailable() || autoplayRunning || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return false;
+    const target = event.target instanceof Element
+      && event.target.closest("input, textarea, select, [contenteditable='true']");
+    if (target) return false;
+
+    const key = String(event.key || "").toLowerCase();
+    const expected = GUIDED_SOLVE_SECRET[guidedSolveSecretIndex];
+    if (key !== expected) {
+      resetGuidedSolveSecret();
+      if (key === GUIDED_SOLVE_SECRET[0]) {
+        guidedSolveSecretIndex = 1;
+        guidedSolveSecretTimer = window.setTimeout(resetGuidedSolveSecret, 2500);
+      }
+      return false;
+    }
+
+    guidedSolveSecretIndex += 1;
+    clearTimeout(guidedSolveSecretTimer);
+    guidedSolveSecretTimer = window.setTimeout(resetGuidedSolveSecret, 2500);
+
+    // Once the harmless "hi" prefix has been entered, swallow matching
+    // shortcut letters (notably R and U) so the secret does not restart or
+    // undo the puzzle while it is being typed.
+    if (guidedSolveSecretIndex > 2) event.preventDefault();
+
+    if (guidedSolveSecretIndex < GUIDED_SOLVE_SECRET.length) return guidedSolveSecretIndex > 2;
+
+    event.preventDefault();
+    resetGuidedSolveSecret();
+    autoSolveBtn?.click();
+    return true;
+  }
+
+  function stopAutoplay() {
+    clearTimeout(autoplayTimer);
+    autoplayTimer = null;
+    autoplayRunning = false;
+    document.body.classList.remove("autoplaying");
+    if (cancelGuidedBtn) cancelGuidedBtn.hidden = true;
+    if (konamiPreviousSoundOn !== null || konamiResumeBackgroundMusic || (konamiMusic && !konamiMusic.paused)) stopKonamiMusic();
+  }
+
+  function cancelGuidedSolve() {
+    if (!autoplayRunning) return;
+    stopAutoplay();
+    render("idle");
+    scheduleIdle();
+    if (thoughtText) thoughtText.textContent = "Guided solve stopped. Continue from here or restart the puzzle.";
+    board?.focus?.({ preventScroll: true });
+  }
+
+  function startAutoplay() {
+    resetMouseSupportInteraction();
+    if (dailyMode) {
+      if (thoughtText) thoughtText.textContent = "Guided solve is unavailable for the Daily Boxxy.";
+      resetGuidedSolveSecret();
+      return;
+    }
+    if (!desktopEasterEggAvailable() || autoplayRunning) return;
+    const testingMaker = makerTesting;
+    const solution = String(testingMaker ? makerSolution : levelData?.solution || "").replace(/[^udlrUDLR]/g, "");
+    if (!solution) {
+      if (thoughtText) thoughtText.textContent = testingMaker
+        ? "This test puzzle does not have a guided solve attached yet."
+        : "No guided solve is available for this puzzle yet.";
+      resetGuidedSolveSecret();
+      return;
+    }
+
+    stopAutoplay();
+    if (testingMaker) {
+      const rows = makerLayout?.slice();
+      const restarted = rows ? loadMakerTest(rows, solution, {
+        shared: sharedPuzzleMode,
+        name: sharedPuzzleName,
+        goalColours: makerGoalColours
+      }) : { ok: false };
+      if (!restarted?.ok) return;
+    } else {
+      loadLevel(levelIndex, true, true);
+    }
+    autoplayRunning = true;
+    guidedSolveUsed = true;
+    document.body.classList.add("autoplaying");
+    if (cancelGuidedBtn) cancelGuidedBtn.hidden = false;
+    render("idle");
+    let step = 0;
+
+    const playNext = () => {
+      if (!autoplayRunning) return;
+      if (step >= solution.length) {
+        stopAutoplay();
+        return;
+      }
+      const code = solution[step++].toUpperCase();
+      const delta = CODE_TO_DELTA[code];
+      if (!delta) {
+        autoplayTimer = setTimeout(playNext, 0);
+        return;
+      }
+      move(delta[0], delta[1], false, true);
+      autoplayTimer = setTimeout(playNext, scaledBoxxyDelay(220));
+    };
+
+    autoplayTimer = setTimeout(playNext, 320);
+  }
+
+  firstPersonCameraSlider?.addEventListener("input", event => {
+    setFirstPersonCameraZoom(event.currentTarget.value);
+  });
+  firstPersonCameraSlider?.addEventListener("change", event => {
+    setFirstPersonCameraZoom(event.currentTarget.value);
+  });
+  firstPersonCameraSlider?.addEventListener("pointerup", () => {
+    board?.focus?.({ preventScroll: true });
+  });
+
+  const directionMap = {
+    ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
+    ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
+    ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
+    ArrowRight: [1, 0], d: [1, 0], D: [1, 0]
+  };
+
+  let keyboardMoveRepeatDelay = 0;
+  let keyboardMoveRepeatTimer = 0;
+  let keyboardMoveRepeatKey = "";
+
+  function clearKeyboardMoveRepeat() {
+    window.clearTimeout(keyboardMoveRepeatDelay);
+    window.clearInterval(keyboardMoveRepeatTimer);
+    keyboardMoveRepeatDelay = 0;
+    keyboardMoveRepeatTimer = 0;
+    keyboardMoveRepeatKey = "";
+  }
+
+  function startKeyboardMove(directionKey, delta) {
+    clearKeyboardMoveRepeat();
+    keyboardMoveRepeatKey = directionKey;
+    move(...delta, true);
+    if (blockedPushHeld) return;
+
+    keyboardMoveRepeatDelay = window.setTimeout(() => {
+      const repeatMove = () => {
+        if (blockedPushHeld || completed || autoplayRunning) {
+          clearKeyboardMoveRepeat();
+          return;
+        }
+        move(...delta, true);
+      };
+      keyboardMoveRepeatTimer = window.setInterval(repeatMove, scaledBoxxyDelay(105));
+    }, scaledBoxxyDelay(330));
+  }
+
+  document.addEventListener("keydown", event => {
+    if (settingsModal && !settingsModal.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSettings();
+      }
+      return;
+    }
+    if (levelMakerModal && !levelMakerModal.hidden) return;
+    if (window.CharacterStyler?.isOpen) return;
+    if (mouseSupportModal && !mouseSupportModal.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMouseSupportModal();
+      }
+      return;
+    }
+    if (autoplayRunning && event.key === "Escape") {
+      event.preventDefault();
+      cancelGuidedSolve();
+      return;
+    }
+    if (firstPersonMode) {
+      if (event.key === "Escape" || event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        exitFirstPersonMode();
+        return;
+      }
+      if (event.target === firstPersonCameraSlider && event.key.startsWith("Arrow")) return;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        if (!event.repeat) turnFirstPerson(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        if (event.repeat && blockedPushHeld) return;
+        stepFirstPerson(event.key === "ArrowUp" ? 1 : -1, true);
+        return;
+      }
+    }
+    if (desktopEasterEggAvailable() && mouseSupportArmed && event.key.toLowerCase() === "o") {
+      event.preventDefault();
+      openMouseSupportModal();
+      return;
+    }
+    if (checkKonamiCode(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    if (desktopEasterEggAvailable() && firstPersonArmed && event.key.toLowerCase() === "y") {
+      event.preventDefault();
+      enterFirstPersonMode();
+      return;
+    }
+    if (handleGuidedSolveSecret(event)) return;
+    const shortcutTarget = event.target instanceof Element
+      && event.target.closest("input, textarea, select, [contenteditable='true']");
+    if (directionMap[event.key]) {
+      event.preventDefault();
+      /* Browser/OS key-repeat timing is deliberately ignored here. BOXXY runs
+         its own repeat timer so the Settings speed applies to ordinary play. */
+      if (event.repeat) return;
+      startKeyboardMove(event.code || event.key, directionMap[event.key]);
+    } else if ((event.key === "z" || event.key === "Z" || event.key === "u" || event.key === "U") && !shortcutTarget) {
+      event.preventDefault();
+      if (!event.repeat) undo();
+    } else if (event.key === "Shift" && !shortcutTarget) {
+      event.preventDefault();
+      if (!event.repeat) redo();
+    } else if ((event.key === "r" || event.key === "R") && !shortcutTarget) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (makerTesting || sharedPuzzleMode) restartMakerTest();
+      else if (dailyMode && dailyPuzzle) loadDailyPuzzle(dailyPuzzle, true);
+      else {
+        captureBoxxyAnalytics("level_restarted", currentLevelAnalytics({
+          restart_method: "keyboard",
+          moves_before_restart: Number(moves),
+          pushes_before_restart: Number(pushes),
+          elapsed_seconds: elapsedLevelSeconds()
+        }));
+        loadLevel(levelIndex);
+      }
+    }
+  });
+
+  document.addEventListener("keyup", event => {
+    if (!directionMap[event.key]) return;
+    if (!keyboardMoveRepeatKey || keyboardMoveRepeatKey === (event.code || event.key)) {
+      clearKeyboardMoveRepeat();
+      releaseBlockedPush();
+    }
+  });
+  window.addEventListener("blur", () => {
+    clearKeyboardMoveRepeat();
+    releaseBlockedPush();
+  });
+
+  const buttonDirections = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  document.querySelectorAll("[data-dir]").forEach(button => {
+    let activePointerId = null;
+    let repeatDelay = 0;
+    let repeatTimer = 0;
+    let zenIntentTimer = 0;
+    let zenPress = null;
+
+    const stopRepeat = () => {
+      window.clearTimeout(repeatDelay);
+      window.clearInterval(repeatTimer);
+      repeatDelay = 0;
+      repeatTimer = 0;
+    };
+
+    const clearZenIntent = () => {
+      window.clearTimeout(zenIntentTimer);
+      zenIntentTimer = 0;
+    };
+
+    const performDirectionMove = () => {
+      if (firstPersonMode) {
+        if (button.dataset.dir === "up" || button.dataset.dir === "down") {
+          stepFirstPerson(button.dataset.dir === "up" ? 1 : -1, true);
+        } else {
+          turnFirstPerson(button.dataset.dir === "left" ? -1 : 1);
+        }
+        return;
+      }
+      move(...buttonDirections[button.dataset.dir], true);
+    };
+
+    const beginHeldDirection = () => {
+      if (!zenPress || zenPress.swiped || zenPress.holdCommitted || activePointerId === null) return;
+      zenPress.holdCommitted = true;
+      performDirectionMove();
+
+      // Preserve the original hold cadence: first repeat is due at the same
+      // point after pointer-down as before, despite the brief swipe/tap intent window.
+      const elapsed = Math.max(0, performance.now() - zenPress.downAt);
+      const remaining = Math.max(0, scaledBoxxyDelay(330) - elapsed);
+      repeatDelay = window.setTimeout(() => {
+        repeatTimer = window.setInterval(performDirectionMove, scaledBoxxyDelay(105));
+      }, remaining);
+    };
+
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      if (activePointerId !== null) return;
+      activePointerId = event.pointerId;
+
+      ensureAudio();
+      button.setPointerCapture?.(event.pointerId);
+
+      if (phoneZenTouchPointer(event)) {
+        zenPress = {
+          id: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          downAt: performance.now(),
+          swiped: false,
+          holdCommitted: false
+        };
+        zenIntentTimer = window.setTimeout(beginHeldDirection, ZEN_CONTROL_INTENT_DELAY_MS);
+        return;
+      }
+
+      // Outside mobile Zen Mode this is the original BOXXY direction-button behaviour.
+      performDirectionMove();
+      repeatDelay = window.setTimeout(() => {
+        repeatTimer = window.setInterval(performDirectionMove, scaledBoxxyDelay(105));
+      }, scaledBoxxyDelay(330));
+    });
+
+    button.addEventListener("pointermove", event => {
+      if (!zenPress || zenPress.id !== event.pointerId || zenPress.swiped || zenPress.holdCommitted) return;
+      const dx = event.clientX - zenPress.x;
+      const dy = event.clientY - zenPress.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < ZEN_SCREEN_SWIPE_THRESHOLD) return;
+
+      event.preventDefault();
+      clearZenIntent();
+      zenPress.swiped = true;
+      zenSwipeMove(dx, dy, true);
+    }, { passive: false });
+
+    const releaseDirectionButton = event => {
+      if (activePointerId !== null &&
+          event?.pointerId !== undefined &&
+          event.pointerId !== activePointerId) return;
+
+      if (zenPress && (!event || event.pointerId === zenPress.id)) {
+        clearZenIntent();
+        if (!zenPress.swiped && !zenPress.holdCommitted && event?.type === "pointerup") {
+          // A short touch is still a normal one-step arrow-button tap.
+          performDirectionMove();
+        }
+        zenPress = null;
+      }
+
+      stopRepeat();
+      activePointerId = null;
+      releaseBlockedPush();
+    };
+
+    button.addEventListener("pointerup", releaseDirectionButton);
+    button.addEventListener("pointercancel", releaseDirectionButton);
+    button.addEventListener("lostpointercapture", releaseDirectionButton);
+    button.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse") releaseDirectionButton(event);
+    });
+
+    // Suppress the synthetic click produced after a touch press.
+    button.addEventListener("click", event => event.preventDefault());
+  });
+
+
+  function pointerIsOnCharacter(event) {
+    if (!desktopEasterEggAvailable()) return false;
+    const visual = pieceLayer.querySelector(".player img, .player canvas");
+    if (!visual) return false;
+    const rect = visual.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right &&
+      event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+
+  function refreshPlayerVisual() {
+    const image = pieceLayer.querySelector(".player img");
+    if (!image) return;
+    const frame = image.dataset.characterFrame || "player-front";
+    window.CharacterStyler?.drawImage?.(image, frame);
+  }
+
+  // redrawAll() updates the existing gameplay image directly. Rebuilding the entire
+  // piece layer here created a race in which Olive could be left on the default
+  // fallback sprite after an attire change.
+  function mobileOrTabletInput() {
+    return Boolean((navigator.maxTouchPoints || 0) > 0 || window.matchMedia?.("(pointer: coarse)")?.matches);
+  }
+
+  function pauseMusicForHiddenTab() {
+    if (!mobileOrTabletInput() || !musicOn || !bgMusic || bgMusic.paused) return;
+    musicPausedForHiddenTab = true;
+    pauseBackgroundMusic();
+  }
+
+  function resumeMusicAfterHiddenTab() {
+    requestAnimationFrame(refreshPlayerVisual);
+    if (!musicPausedForHiddenTab) return;
+    musicPausedForHiddenTab = false;
+    if (musicOn) startBackgroundMusic();
+  }
+
+  window.addEventListener("characterstylechange", () => {
+    requestAnimationFrame(refreshPlayerVisual);
+    resetFirstPersonAvatarImages();
+  });
+  window.addEventListener("resize", updateSettingsDeviceAvailability);
+  window.addEventListener("pageshow", resumeMusicAfterHiddenTab);
+  window.addEventListener("pagehide", pauseMusicForHiddenTab);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseMusicForHiddenTab();
+    else resumeMusicAfterHiddenTab();
+  });
+  mouseSupportHotspot?.addEventListener("click", event => {
+    if (!desktopEasterEggAvailable()) return;
+    event.preventDefault();
+    registerMouseSupportClick();
+  });
+  mouseSupportCancelBtn?.addEventListener("click", closeMouseSupportModal);
+  mouseSupportEnableBtn?.addEventListener("click", enableMouseSupport);
+  mouseSupportModal?.addEventListener("click", event => {
+    if (event.target === mouseSupportModal) closeMouseSupportModal();
+  });
+  firstPersonHotspot?.addEventListener("click", event => {
+    if (!desktopEasterEggAvailable()) return;
+    event.preventDefault();
+    registerFirstPersonClick();
+  });
+  autoSolveBtn.addEventListener("click", startAutoplay);
+  cancelGuidedBtn?.addEventListener("click", cancelGuidedSolve);
+  fullscreenBtn?.addEventListener("click", toggleFullscreen);
+  mobileFullscreenBtn?.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => { updateFullscreenButton(); scheduleBoardResize(); });
+  document.addEventListener("webkitfullscreenchange", () => { updateFullscreenButton(); scheduleBoardResize(); });
+  window.addEventListener("resize", () => {
+    if (firstPersonMode && !desktopEasterEggAvailable()) exitFirstPersonMode();
+    if (mouseSupportEnabled && !desktopEasterEggAvailable()) {
+      mouseSupportEnabled = false;
+      document.body.classList.remove("mouse-support-enabled");
+      resetMouseSupportInteraction();
+    }
+    updateFullscreenButton();
+    scheduleBoardResize();
+  });
+  window.addEventListener("orientationchange", () => {
+    window.setTimeout(() => { updateFullscreenButton(); scheduleBoardResize(); }, 80);
+  });
+
+  {
+    let activePointerId = null;
+    let repeatDelay = 0;
+    let repeatTimer = 0;
+
+    const stopUndoRepeat = () => {
+      window.clearTimeout(repeatDelay);
+      window.clearInterval(repeatTimer);
+      repeatDelay = 0;
+      repeatTimer = 0;
+    };
+
+    const performUndo = () => {
+      if (autoplayRunning || !history.length || completed) {
+        stopUndoRepeat();
+        return;
+      }
+      undo();
+    };
+
+    undoBtn.addEventListener("pointerdown", event => {
+      if (phoneZenTouchPointer(event)) return;
+      event.preventDefault();
+      if (activePointerId !== null || undoBtn.disabled) return;
+      activePointerId = event.pointerId;
+
+      ensureAudio();
+      undoBtn.setPointerCapture?.(event.pointerId);
+      performUndo();
+
+      // Match held direction controls: pause briefly, then repeat while held.
+      repeatDelay = window.setTimeout(() => {
+        repeatTimer = window.setInterval(performUndo, 105);
+      }, 330);
+    });
+
+    const releaseUndoButton = event => {
+      if (activePointerId !== null &&
+          event?.pointerId !== undefined &&
+          event.pointerId !== activePointerId) return;
+      stopUndoRepeat();
+      activePointerId = null;
+    };
+
+    undoBtn.addEventListener("pointerup", releaseUndoButton);
+    undoBtn.addEventListener("pointercancel", releaseUndoButton);
+    undoBtn.addEventListener("lostpointercapture", releaseUndoButton);
+    undoBtn.addEventListener("pointerleave", event => {
+      if (event.pointerType === "mouse") releaseUndoButton(event);
+    });
+
+    // Pointer presses undo on pointerdown; keyboard/assistive activation still uses click.
+    undoBtn.addEventListener("click", event => {
+      event.preventDefault();
+      if (event.detail === 0) undo();
+    });
+  }
+  savePositionBtn?.addEventListener("click", saveOrRestorePosition);
+  restartBtn.addEventListener("click", () => {
+    if (makerTesting || sharedPuzzleMode) restartMakerTest();
+    else if (dailyMode) loadDailyPuzzle(dailyPuzzle, true);
+    else {
+      captureBoxxyAnalytics("level_restarted", currentLevelAnalytics({
+        restart_method: "button",
+        moves_before_restart: Number(moves),
+        pushes_before_restart: Number(pushes),
+        elapsed_seconds: elapsedLevelSeconds()
+      }));
+      loadLevel(levelIndex);
+    }
+  });
+  soundBtn?.addEventListener("click", () => {
+    if (konamiShowcaseActive) return;
+    soundOn = !soundOn;
+    localStorage.setItem("boxxy-sound-v1", soundOn ? "on" : "off");
+    updateSoundButton();
+    if (soundOn) unlockSoundEffects();
+  });
+  musicBtn?.addEventListener("click", () => {
+    if (konamiShowcaseActive) return;
+    musicOn = !musicOn;
+    localStorage.setItem("push-bauhaus-music", musicOn ? "on" : "off");
+    updateMusicButton();
+    if (musicOn) startBackgroundMusic();
+    else pauseBackgroundMusic();
+  });
+  settingsBtn?.addEventListener("click", openSettings);
+  settingsCloseBtn?.addEventListener("click", closeSettings);
+  settingsModal?.addEventListener("click", event => { if (event.target === settingsModal) closeSettings(); });
+  settingsKeyboardBtn?.addEventListener("click", () => {
+    if (settingsTouchDevice()) return;
+    if (settingsMainView) settingsMainView.hidden = true;
+    if (settingsKeyboardView) settingsKeyboardView.hidden = false;
+    settingsKeyboardBackBtn?.focus?.({ preventScroll: true });
+  });
+  settingsKeyboardBackBtn?.addEventListener("click", () => {
+    showSettingsMainView();
+    settingsKeyboardBtn?.focus?.({ preventScroll: true });
+  });
+  settingsMusicTrack?.addEventListener("change", event => {
+    const next = String(event.currentTarget.value || "ivory");
+    selectedMusicTrackId = next === MUSIC_PLAY_ALL_ID || BOXXY_MUSIC_TRACKS[next] ? next : "ivory";
+    if (selectedMusicTrackId === MUSIC_PLAY_ALL_ID) musicPlayAllIndex = 0;
+    localStorage.setItem("boxxy-music-track-v1", selectedMusicTrackId);
+    applySelectedMusicTrack(true, true);
+  });
+  settingsSpeedSelect?.addEventListener("change", event => applyBoxxySpeed(String(event.currentTarget.value || "normal"), true));
+  settingsMouseToggle?.addEventListener("click", () => setSettingsMouseSupport(!mouseSupportEnabled));
+  collectionBtn?.addEventListener("click", openPackModal);
+  finalPackMoreBtn?.addEventListener("click", () => {
+    closeCompleteModal();
+    openPackModal();
+  });
+  packCloseBtn?.addEventListener("click", closePackModal);
+  packModal?.addEventListener("click", event => { if (event.target === packModal) closePackModal(); });
+  dailyArchiveCloseBtn?.addEventListener("click", closeDailyArchive);
+  dailyArchiveModal?.addEventListener("click", event => { if (event.target === dailyArchiveModal) closeDailyArchive(); });
+  dailyStreak?.addEventListener("click", () => {
+    const puzzle = dailyPuzzleForToday();
+    if (puzzle && !dailyCompletion(puzzle.date)) loadDailyPuzzle(puzzle);
+    else openDailyArchive();
+  });
+  dailyQuotePlay?.addEventListener("click", () => loadDailyPuzzle(dailyPuzzleForToday()));
+  dailyQuoteDismiss?.addEventListener("click", () => {
+    const puzzle = dailyPuzzleForToday();
+    if (puzzle) { try { localStorage.setItem(`${DAILY_QUOTE_DISMISSED_PREFIX}${puzzle.date}`, "1"); } catch (_) {} }
+    updateDailyQuotePrompt();
+  });
+  dailyInvitePlay?.addEventListener("click", () => loadDailyPuzzle(dailyPuzzleForToday()));
+  dailyInviteClose?.addEventListener("click", closeDailyInvite);
+  dailyInviteLater?.addEventListener("click", closeDailyInvite);
+  dailyInviteModal?.addEventListener("click", event => { if (event.target === dailyInviteModal) closeDailyInvite(); });
+  dailyShareButton?.addEventListener("click", shareDailyResult);
+  dailyCopyButton?.addEventListener("click", copyDailyResult);
+  dailyCompletePackBtn?.addEventListener("click", () => {
+    closeCompleteModal();
+    openPackModal();
+  });
+  dailyCompleteArchiveBtn?.addEventListener("click", () => {
+    closeCompleteModal();
+    openDailyArchive();
+  });
+  themeCloseBtn?.addEventListener("click", closeThemeModal);
+  themeChoices.forEach(button => button.addEventListener("click", () => { applyTheme(button.dataset.themeChoice); closeThemeModal(); }));
+  themeModal?.addEventListener("click", event => { if (event.target === themeModal) closeThemeModal(); });
+  makerReturnBtn?.addEventListener("click", () => window.dispatchEvent(new CustomEvent("boxxy-maker-return")));
+
+  levelBtn.addEventListener("click", () => {
+    if (sharedPuzzleMode) return;
+    if (makerTesting) {
+      window.dispatchEvent(new CustomEvent("boxxy-maker-return"));
+      return;
+    }
+    if (levelPicker.hidden) openLevelPicker();
+    else closeLevelPicker();
+  });
+  levelCloseBtn?.addEventListener("click", closeLevelPicker);
+  document.addEventListener("pointerdown", event => {
+    if (!levelPicker || levelPicker.hidden) return;
+    const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+    const insidePicker = path.includes(levelPicker) || levelPicker.contains(event.target);
+    const onLevelButton = path.includes(levelBtn) || levelBtn.contains(event.target);
+    if (insidePicker || onLevelButton) return;
+    closeLevelPicker();
+    event.preventDefault();
+    event.stopPropagation();
+  }, { capture: true });
+  levelResetBtn?.addEventListener("click", openResetConfirm);
+  collectionCompleteStar?.addEventListener("click", showCollectionCongratulations);
+  resetCancelBtn?.addEventListener("click", closeResetConfirm);
+  resetConfirmBtn?.addEventListener("click", () => {
+    closeResetConfirm();
+    resetLevelProgress();
+  });
+  makerApplySolveBtn?.addEventListener("click", () => {
+    const route = String(makerCompletedRoute || "").replace(/[^UDLR]/gi, "").toUpperCase();
+    if (!route) return;
+    makerSolution = route;
+    if (levelData) levelData.solution = route;
+    window.dispatchEvent(new CustomEvent("boxxy-maker-solution-found", {
+      detail: { route, moves, pushes, automatic: false }
+    }));
+    makerApplySolveBtn.hidden = true;
+    modal.hidden = true;
+    window.dispatchEvent(new CustomEvent("boxxy-maker-return"));
+  });
+
+  legalBtn?.addEventListener("click", openLegalModal);
+  legalCloseBtn?.addEventListener("click", closeLegalModal);
+  legalModal?.addEventListener("click", event => {
+    if (event.target === legalModal) closeLegalModal();
+  });
+
+  completeCloseBtn?.addEventListener("click", closeCompleteModal);
+  claimPrizeBtn?.addEventListener("click", openPrizeModal);
+  prizeCloseBtn?.addEventListener("click", closePrizeModal);
+  prizeModal?.addEventListener("click", event => {
+    if (event.target === prizeModal) closePrizeModal();
+  });
+  modal?.addEventListener("click", event => {
+    if (event.target === modal && completeMode === "final") closeCompleteModal();
+  });
+
+  zenNextBtn?.addEventListener("click", () => {
+    if (completeMode !== "normal" || levelIndex >= LEVELS.length - 1) return;
+    setZenNextButtonVisible(false);
+    captureBoxxyAnalytics("next_level_pressed", currentLevelAnalytics({
+      next_level_number: Number(levelIndex) + 2,
+      next_level_method: "zen_overlay"
+    }));
+    loadLevel(levelIndex + 1);
+  });
+
+  nextBtn.addEventListener("click", () => {
+    setZenNextButtonVisible(false);
+    switch (completeMode) {
+      case "shared":
+        modal.hidden = true;
+        if (konamiShowcaseActive) startKonamiShowcase();
+        else restartMakerTest();
+        return;
+      case "maker":
+        modal.hidden = true;
+        window.dispatchEvent(new CustomEvent("boxxy-maker-return"));
+        return;
+      case "final":
+        modal.hidden = true;
+        openLevelPicker();
+        return;
+      case "demo-final":
+        window.open(window.BOXXY_DEMO?.fullUrl || "https://boxxy.io/", "_blank", "noopener");
+        return;
+      case "normal":
+        captureBoxxyAnalytics("next_level_pressed", currentLevelAnalytics({
+          next_level_number: Number(levelIndex) + 2
+        }));
+        loadLevel(levelIndex + 1);
+        return;
+      default:
+        return;
+    }
+  });
+
+  /* BOXXY v248 — keyboard-only completion controls. */
+  document.addEventListener("keydown", event => {
+    if (!modal || modal.hidden) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+    if (event.key === "x" || event.key === "X") {
+      event.preventDefault();
+      if (!event.repeat) completeCloseBtn?.click();
+      return;
+    }
+
+    if (completeMode === "demo-final") {
+      if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+        event.preventDefault();
+        if (!event.repeat) nextBtn?.click();
+      }
+      return;
+    }
+    if (completeMode !== "normal" || levelIndex >= LEVELS.length - 1) return;
+    if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+
+    // If focus is deliberately on a control inside the completion dialog, let
+    // that control keep its normal keyboard behaviour. Any stale focus behind
+    // the modal is intercepted so it cannot restart or otherwise alter the level.
+    const focusedModalControl = target instanceof Element
+      && modal.contains(target)
+      && target.closest("button, a");
+    if (focusedModalControl && focusedModalControl !== nextBtn) return;
+
+    event.preventDefault();
+    if (event.repeat) return;
+    nextBtn.click();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (legalModal && !legalModal.hidden) {
+      closeLegalModal();
+      return;
+    }
+    if (prizeModal && !prizeModal.hidden) {
+      closePrizeModal();
+      return;
+    }
+    if (modal && !modal.hidden && completeMode === "final") closeCompleteModal();
+  });
+
+  let zenScreenSwipe = null;
+  let zenSuppressedClick = null;
+
+  const stopZenUndoHold = gesture => {
+    if (!gesture) return;
+    window.clearTimeout(gesture.undoIntentTimer);
+    window.clearTimeout(gesture.undoRepeatDelay);
+    window.clearInterval(gesture.undoRepeatTimer);
+    gesture.undoIntentTimer = 0;
+    gesture.undoRepeatDelay = 0;
+    gesture.undoRepeatTimer = 0;
+  };
+
+  const performZenUndo = gesture => {
+    if (!gesture || autoplayRunning || !history.length || completed) {
+      stopZenUndoHold(gesture);
+      return;
+    }
+    undo();
+  };
+
+  const beginZenUndoHold = gesture => {
+    if (!gesture || zenScreenSwipe !== gesture || gesture.triggered || gesture.holdCommitted) return;
+    gesture.holdCommitted = true;
+    performZenUndo(gesture);
+
+    // Match BOXXY's normal held-control cadence: one deliberate Undo, then
+    // continuous Undo until the finger is released.
+    const elapsed = Math.max(0, performance.now() - gesture.downAt);
+    const remaining = Math.max(0, scaledBoxxyDelay(330) - elapsed);
+    gesture.undoRepeatDelay = window.setTimeout(() => {
+      gesture.undoRepeatTimer = window.setInterval(() => performZenUndo(gesture), scaledBoxxyDelay(105));
+    }, remaining);
+  };
+
+  document.addEventListener("pointerdown", event => {
+    if (!phoneZenTouchPointer(event) || firstPersonMode || completed || autoplayRunning) return;
+    if (event.isPrimary === false) return;
+
+    const target = event.target instanceof Element ? event.target : null;
+    // Direction controls have their own integrated tap/hold/swipe handler so
+    // they retain BOXXY's original held-button repeat behaviour.
+    if (target?.closest?.("[data-dir]")) return;
+
+    const undoTarget = Boolean(target?.closest?.("#undoBtn"));
+    zenScreenSwipe = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      downAt: performance.now(),
+      triggered: false,
+      undo: undoTarget,
+      holdCommitted: false,
+      undoIntentTimer: 0,
+      undoRepeatDelay: 0,
+      undoRepeatTimer: 0
+    };
+    if (undoTarget) {
+      const gesture = zenScreenSwipe;
+      gesture.undoIntentTimer = window.setTimeout(() => beginZenUndoHold(gesture), ZEN_CONTROL_INTENT_DELAY_MS);
+    }
+    ensureAudio();
+  }, { capture: true });
+
+  document.addEventListener("pointermove", event => {
+    if (!zenScreenSwipe || zenScreenSwipe.id !== event.pointerId) return;
+    const dx = event.clientX - zenScreenSwipe.x;
+    const dy = event.clientY - zenScreenSwipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < ZEN_SCREEN_SWIPE_THRESHOLD) return;
+
+    // Once an Undo hold has deliberately committed, movement of that finger
+    // stays an Undo hold. Before that point, a swipe beginning on Undo is still
+    // treated exactly like a swipe beginning anywhere else in Zen Mode.
+    if (zenScreenSwipe.undo && zenScreenSwipe.holdCommitted) return;
+
+    event.preventDefault();
+    if (zenScreenSwipe.triggered) return;
+    stopZenUndoHold(zenScreenSwipe);
+    zenScreenSwipe.triggered = true;
+    zenSwipeMove(dx, dy, true);
+  }, { capture: true, passive: false });
+
+  document.addEventListener("pointerup", event => {
+    if (!zenScreenSwipe || zenScreenSwipe.id !== event.pointerId) return;
+    const gesture = zenScreenSwipe;
+    zenScreenSwipe = null;
+    stopZenUndoHold(gesture);
+
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    const distance = Math.max(Math.abs(dx), Math.abs(dy));
+    let swiped = gesture.triggered;
+
+    if (!swiped && !gesture.holdCommitted && distance >= ZEN_SCREEN_SWIPE_THRESHOLD) {
+      event.preventDefault();
+      swiped = true;
+      zenSwipeMove(dx, dy, false);
+    }
+
+    if (swiped) {
+      // A swipe must not also activate whatever control happened to be under
+      // the finger when it ended.
+      zenSuppressedClick = {
+        until: Date.now() + 420,
+        x: event.clientX,
+        y: event.clientY
+      };
+    } else if (gesture.undo && !gesture.holdCommitted && !undoBtn.disabled && !autoplayRunning && history.length && !completed) {
+      // A short Zen Mode tap on Undo is one Undo. Holding commits to repeated
+      // Undo, while moving first remains a normal swipe.
+      undo();
+    }
+
+    releaseBlockedPush();
+  }, { capture: true, passive: false });
+
+  document.addEventListener("pointercancel", event => {
+    if (!zenScreenSwipe || zenScreenSwipe.id !== event.pointerId) return;
+    const gesture = zenScreenSwipe;
+    zenScreenSwipe = null;
+    stopZenUndoHold(gesture);
+    releaseBlockedPush();
+  }, { capture: true });
+
+  document.addEventListener("click", event => {
+    if (!zenSuppressedClick) return;
+    if (Date.now() > zenSuppressedClick.until) {
+      zenSuppressedClick = null;
+      return;
+    }
+    const dx = Number(event.clientX || 0) - zenSuppressedClick.x;
+    const dy = Number(event.clientY || 0) - zenSuppressedClick.y;
+    if (Math.hypot(dx, dy) > 48) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    zenSuppressedClick = null;
+  }, true);
+
+  let swipe = null;
+  pieceLayer.addEventListener("dragstart", event => event.preventDefault());
+
+  board.addEventListener("pointerdown", event => {
+    if (firstPersonMode || phoneZenTouchPointer(event)) return;
+    ensureAudio();
+    swipe = { x: event.clientX, y: event.clientY, id: event.pointerId, triggered: false };
+    board.setPointerCapture?.(event.pointerId);
+  });
+  board.addEventListener("pointermove", event => {
+    if (firstPersonMode || phoneZenTouchPointer(event)) return;
+    if (!swipe || swipe.id !== event.pointerId || swipe.triggered) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    swipe.triggered = true;
+    mouseSupportIgnoreClickUntil = Date.now() + 260;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0, true);
+    else move(0, dy > 0 ? 1 : -1, true);
+  });
+  board.addEventListener("pointerup", event => {
+    if (firstPersonMode || phoneZenTouchPointer(event)) return;
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    const triggered = swipe.triggered;
+    swipe = null;
+    if (!triggered && Math.max(Math.abs(dx), Math.abs(dy)) >= 22) {
+      mouseSupportIgnoreClickUntil = Date.now() + 260;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0, false);
+      else move(0, dy > 0 ? 1 : -1, false);
+    }
+    releaseBlockedPush();
+  });
+  board.addEventListener("click", handleMouseSupportBoardClick);
+  board.addEventListener("pointercancel", () => { swipe = null; releaseBlockedPush(); });
+  board.addEventListener("lostpointercapture", () => { swipe = null; releaseBlockedPush(); });
+
+  if ("ResizeObserver" in window) {
+    const boardResizeObserver = new ResizeObserver(scheduleBoardResize);
+    boardResizeObserver.observe(boardWrap);
+  }
+  updateFullscreenButton();
+  updateSettingsDeviceAvailability();
+  updateSoundButton();
+  applyBoxxySpeed(boxxySpeed, false);
+  applySelectedMusicTrack(false);
+  updateMusicButton();
+  if (bgMusic) {
+    bgMusic.loop = selectedMusicTrackId !== MUSIC_PLAY_ALL_ID;
+    bgMusic.volume = 0.10;
+    // Do not start music during page load. It is deliberately unlocked and
+    // started only by the user's first key press or pointer interaction.
+    bgMusic.pause();
+  }
+  document.addEventListener("pointerdown", unlockSoundEffects, { capture: true });
+  document.addEventListener("touchstart", unlockSoundEffects, { capture: true, passive: true });
+  document.addEventListener("keydown", unlockSoundEffects, { capture: true });
+  document.addEventListener("pointerdown", retryMusicAfterInteraction, { capture: true });
+  document.addEventListener("keydown", retryMusicAfterInteraction, { capture: true });
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && phoneZenModeActive()) { setPhoneZenMode(false); return; }
+    if (event.key === "Escape" && dailyInviteModal && !dailyInviteModal.hidden) { closeDailyInvite(); return; }
+    if (event.key === "Escape" && dailyArchiveModal && !dailyArchiveModal.hidden) { closeDailyArchive(); return; }
+    if (event.key === "Escape" && packModal && !packModal.hidden) { closePackModal(); return; }
+    if (event.key === "Escape" && themeModal && !themeModal.hidden) { closeThemeModal(); return; }
+    if (event.key === "Escape" && resetConfirmModal && !resetConfirmModal.hidden) {
+      closeResetConfirm();
+      return;
+    }
+    if (event.key === "Escape" && !levelPicker.hidden) closeLevelPicker();
+  });
+  window.BoxxyGameAPI = {
+    startMakerTest(layoutRows, attachedSolution = "", options = {}) { return loadMakerTest(layoutRows, attachedSolution, options); },
+    exitMakerTest() { exitMakerTest(); },
+    restartMakerTest() { restartMakerTest(); },
+    isMakerTesting() { return makerTesting; }
+  };
+
+  renderReleaseMetadata();
+  applyTheme(currentTheme, false);
+  loadLevelProgress();
+  updateDailyStreak();
+  buildLevelButtons();
+  buildPackSelectors();
+  setSplashProgress(12, "PREPARING PUZZLE…");
+  if (SHARED_PUZZLE_PAYLOAD?.ok) {
+    const result = loadMakerTest(SHARED_PUZZLE_PAYLOAD.layout, "", {
+      shared: true,
+      name: SHARED_PUZZLE_PAYLOAD.name,
+      goalColours: SHARED_PUZZLE_PAYLOAD.goalColours
+    });
+    if (!result?.ok) loadLevel(levelIndex);
+  } else {
+    captureBoxxyAnalytics("game_opened", {
+      initial_pack_id: String(activePack?.id || ""),
+      initial_pack_name: String(activePack?.displayName || activePack?.title || ""),
+      initial_level_number: Number(levelIndex) + 1
+    });
+    loadLevel(levelIndex);
+    if (SHARED_PUZZLE_PAYLOAD && !SHARED_PUZZLE_PAYLOAD.ok && thoughtText) {
+      thoughtText.textContent = SHARED_PUZZLE_PAYLOAD.error || "That shared puzzle link could not be read.";
+    }
+  }
+  completeStartupSplash().then(() => {
+    window.setTimeout(() => showDailyInvite(false), 180);
+  }).catch(error => {
+    console.error("BOXXY startup could not be completed cleanly.", error);
+    hideSplashScreen();
+    window.setTimeout(() => showDailyInvite(false), 180);
+  });
+  scheduleDailyMidnightRefresh();
+
+})();
