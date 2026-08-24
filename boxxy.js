@@ -5595,6 +5595,7 @@ window.BOXXY_DEMO = Object.freeze({ enabled: true, playableLevels: 10, fullUrl: 
       }));
 
       const demoFinished = Boolean(window.BOXXY_DEMO?.enabled && activePack.id === PRIMARY_PACK_ID && levelIndex === window.BOXXY_DEMO.playableLevels - 1);
+      completeCard?.classList.toggle("demo-final-complete", demoFinished);
       if (demoFinished) {
         completeMode = "demo-final";
         completionPackContext = null;
@@ -5604,13 +5605,14 @@ window.BOXXY_DEMO = Object.freeze({ enabled: true, playableLevels: 10, fullUrl: 
         completeCard?.classList.remove("final-complete");
         if (finalPackPicker) finalPackPicker.hidden = true;
         if (finalPackStatus) finalPackStatus.textContent = "";
-        if (completeKicker) completeKicker.textContent = "BOXXY DEMO";
+        if (completeKicker) completeKicker.textContent = "CONGRATULATIONS";
         if (completedPackHeading) completedPackHeading.textContent = "";
-        if (completeTitle) completeTitle.innerHTML = "ENJOYING<br>BOXXY?";
-        completeText.textContent = "Play the rest of the level pack at Boxxy.io. It’s free and has no ads.";
-        if (nextBtnLabel) nextBtnLabel.textContent = "PLAY AT BOXXY.IO";
+        if (completeTitle) completeTitle.textContent = "DEMO COMPLETE";
+        completeText.textContent = "You’ve completed the BOXXY Demo. Enjoying it? Play the rest of BOXXY Originals at Boxxy.io — it’s free and has no ads.";
+        if (nextBtnLabel) nextBtnLabel.textContent = "PLAY FULL BOXXY";
         if (nextBtnIcon) nextBtnIcon.textContent = "→";
       } else if (levelIndex === LEVELS.length - 1) {
+        completeCard?.classList.remove("demo-final-complete");
         const canUnlockAdditionalPacks = UNLOCK_SOURCE_PACK_IDS.has(activePack.id);
         const unlockedAdditionalPacksNow = canUnlockAdditionalPacks && !packsWereUnlocked;
         if (canUnlockAdditionalPacks) localStorage.setItem(ADDITIONAL_PACKS_UNLOCK_KEY, "true");
@@ -5628,6 +5630,7 @@ window.BOXXY_DEMO = Object.freeze({ enabled: true, playableLevels: 10, fullUrl: 
         if (finalPackStatus) finalPackStatus.textContent = solvedWithWalkthrough ? "Guided-solve completions are shown in yellow in the level list." : "";
         configureFinalCompletionActions(activePack);
       } else {
+        completeCard?.classList.remove("demo-final-complete");
         completeMode = "normal";
         completionPackContext = null;
         hidePackCompletionStats();

@@ -6686,3 +6686,65 @@ body[data-boxxy-speed="fast"]{--boxxy-step-transition:.11s;--boxxy-motion-durati
 .boxxy-demo .complete-card.final-complete{grid-template-columns:minmax(0,1fr)!important;width:min(560px,90vw)!important}
 .boxxy-demo .complete-copy{padding:34px 38px 32px!important}
 .boxxy-demo .completed-pack-stars,.boxxy-demo .pack-star-award{display:none!important}
+
+
+/* BOXXY Demo v1 — cleaner completion dialogs. */
+.boxxy-demo .complete-card,
+.boxxy-demo .complete-card.final-complete{
+  width:min(680px,calc(100vw - 24px))!important;
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.boxxy-demo .complete-copy{
+  width:100%;
+  min-width:0;
+  align-items:stretch;
+  padding:34px 42px 34px!important;
+}
+.boxxy-demo .complete-card h2{
+  max-width:none;
+  margin:10px 0 14px;
+  font-size:clamp(42px,6vw,64px);
+  line-height:.88;
+}
+.boxxy-demo .complete-card #completeText{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0 0 24px!important;
+  font-size:15px;
+  line-height:1.45;
+  white-space:normal;
+}
+.boxxy-demo .complete-actions,
+.boxxy-demo .standard-completion-actions{
+  width:100%;
+}
+.boxxy-demo .complete-primary{
+  width:min(390px,100%);
+}
+.boxxy-demo .complete-card.demo-final-complete{
+  width:min(720px,calc(100vw - 24px))!important;
+}
+.boxxy-demo .complete-card.demo-final-complete .complete-kicker{color:var(--blue)}
+.boxxy-demo .complete-card.demo-final-complete h2{
+  font-size:clamp(44px,6.2vw,68px);
+  letter-spacing:-.05em;
+}
+.boxxy-demo .complete-card.demo-final-complete #completeText{
+  max-width:55ch!important;
+  font-size:16px;
+}
+@media(max-width:700px){
+  .boxxy-demo .complete-card,
+  .boxxy-demo .complete-card.final-complete,
+  .boxxy-demo .complete-card.demo-final-complete{
+    width:min(100%,calc(100vw - 16px))!important;
+    grid-template-rows:auto!important;
+  }
+  .boxxy-demo .complete-copy{padding:28px 24px 26px!important;overflow:auto}
+  .boxxy-demo .complete-card h2,
+  .boxxy-demo .complete-card.demo-final-complete h2{font-size:clamp(36px,11vw,52px)}
+  .boxxy-demo .complete-card #completeText,
+  .boxxy-demo .complete-card.demo-final-complete #completeText{font-size:14px}
+  .boxxy-demo .complete-primary{width:100%}
+}
